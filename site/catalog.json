@@ -720,6 +720,27 @@
         "0.0.0-20261221": "MODULE.bazel's version changes from 0.1.0 to 0.0.0-20261221, with a comment saying this registry assigned it from the pinned commit's date; upstream has never tagged or released 0.1.0. MIRROR.patch, the diff, is added. Nothing else changes."
       },
       "caveats": "0.0.0-20261221 is a version this registry assigned, not an upstream release: upstream's MODULE.bazel declares 0.1.0, but upstream has never tagged or released it (its CHANGELOG lists everything as Unreleased), so the registry assigned a pre-release version from the pinned commit's committer date (2026-12-21 UTC), which a real 0.1.0 will sort above. The mirror's MODULE.bazel differs from upstream's only by that version and a comment saying so (MIRROR.patch). x86-64 Linux only, and the AVX2 tiers need an AVX2 (x86-64-v3) CPU. The AVX2 kernels in avx2/ and aead/ are asm fn: hand-written machine code whose contracts are proved against Rattle's x86-64 instruction model (RattleAssembly), not compiled from Rattle; the scan counts asm fn as unsafe foreign code, and that instruction model is trusted. The proofs cover functional correctness and memory safety, not timing side channels. The library crates (aead, avx2, simd8, scalar, poly1305) are #![total]; the spec crate (//spec:chacha20_spec), which holds only the AnTT specifications and no code, declares no crate mark, so it is not total by declaration. The main library target is @sidewinder//aead:chacha20_poly1305_aead. The archive also carries bench/, an #[unconfined] benchmark binary that prints timings (IO); bench/*.c, C harnesses that upstream's scripts compile with gcc to compare with OpenSSL and to run the assembled kernels; and scripts/ and .githooks/, upstream's executable developer scripts (git and gh workflow, formatting and checks). None of these is part of the library targets, and the Bazel build never compiles the C files or runs the scripts. Its MODULE.bazel keeps upstream's local_path_override for rattle, which Bazel ignores in a dependency."
+    },
+    "rattle_addons_libs": {
+      "description": "Five Rust-dialect libraries: base64 (standard and URL-safe, strict decoding) with hex, a command-line argument parser, a JSON value tree with a strict RFC 8259 parser and printer, SHA-256 with CRC-32 and Adler-32, and SemVer 2.0.0 versions with Cargo-style requirements.",
+      "tags": [
+        "encoding",
+        "parsing",
+        "hashing",
+        "cli"
+      ],
+      "licence": "Apache-2.0",
+      "repo": "AxelKrantz/RattleAddons",
+      "tests": "63 #[test] functions (rattle_test per crate); upstream ran them only with cargo test",
+      "deps": [
+        "std"
+      ],
+      "mirror": true,
+      "mirror_pin": "439c415740d6a6b63761865c11bf54ccde25e9ce (libs/ of upstream main HEAD, standalone repack; upstream declares no version; MODULE.bazel patched only to declare 0.0.0-20261221, and the repository-root LICENSE and NOTICE added, see MIRROR.patch)",
+      "mirror_patch": {
+        "0.0.0-20261221": "A repack of the libs/ folder only. MODULE.bazel declares version 0.0.0-20261221, which upstream's does not, with a comment saying this registry assigned it. Upstream's repository-root LICENSE and NOTICE are added unchanged, since the folder has neither, and MIRROR.patch is added. Every other file is upstream's, unchanged."
+      },
+      "caveats": "0.0.0-20261221 is a version this registry assigned from the pinned commit's committer date (2026-12-21, UTC), not an upstream release: upstream declares no version, and the mirror's MODULE.bazel differs from upstream's only by that version and a comment saying so (MIRROR.patch). The archive holds only the libs/ folder of upstream's repository (which also has editor tooling, a linter, a language server and a doc generator, not mirrored), plus the repository-root LICENSE and NOTICE. Its five library crates are @rattle_addons_libs//args, //base64, //hash, //json and //semver; every crate is Rust dialect (src/lib.rs), so Rattle proves them free of undefined behaviour only, with no contracts, and it declares no proof mark. By its author's account they were tested only with cargo and never compiled by Rattle; this registry built all five with proofs on from a clean consumer on 2026-12-22. args' parse_env reads the program's arguments (std::env); nothing else does IO. The crate names are short (args, base64, hash, json, semver) and may clash with other crates of the same name in one program. Each crate also has a Cargo.toml for building with stock Rust, which Bazel ignores."
     }
   }
 }

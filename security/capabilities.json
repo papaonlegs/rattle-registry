@@ -85,6 +85,12 @@
       "io"
     ]
   },
+  "rattle_addons_libs": {
+    "0.0.0-20261221": [
+      "dialect",
+      "env"
+    ]
+  },
   "rattle_args": {
     "0.1.0": [
       "pure"
