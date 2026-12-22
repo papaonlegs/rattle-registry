@@ -1,3 +1,4 @@
 # Generated output. `bazel run //tools/site:site -- . public` rebuilds it.
 /public/
 /bazel-*
+__pycache__/

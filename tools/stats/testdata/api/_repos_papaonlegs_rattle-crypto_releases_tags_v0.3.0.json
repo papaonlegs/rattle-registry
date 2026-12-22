@@ -1,0 +1,36 @@
+{
+  "url": "https://api.github.com/repos/papaonlegs/rattle-crypto/releases/491453195",
+  "assets_url": "https://api.github.com/repos/papaonlegs/rattle-crypto/releases/491453195/assets",
+  "upload_url": "https://uploads.github.com/repos/papaonlegs/rattle-crypto/releases/491453195/assets{?name,label}",
+  "html_url": "https://github.com/papaonlegs/rattle-crypto/releases/tag/v0.3.0",
+  "id": 491453195,
+  "node_id": "RE_kwDOWbzSec4dSvsL",
+  "tag_name": "v0.3.0",
+  "target_commitish": "main",
+  "name": "rattle-crypto 0.3.0 — plain Rattle, proven total",
+  "draft": false,
+  "immutable": false,
+  "prerelease": false,
+  "created_at": "2026-12-21T15:49:17Z",
+  "updated_at": "2026-12-21T15:49:32Z",
+  "published_at": "2026-12-21T15:49:32Z",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/papaonlegs/rattle-crypto/releases/assets/916604057",
+      "id": 916604057,
+      "node_id": "RA_kwDOWbzSec42okSZ",
+      "name": "rattle-crypto-0.3.0.tar.gz",
+      "label": "",
+      "content_type": "application/x-gtar",
+      "state": "uploaded",
+      "size": 11884,
+      "digest": "sha256:d48759ec66cc355666a209fb718d250a5ef9beacf500024694e9c85259ff8189",
+      "download_count": 38,
+      "created_at": "2026-12-21T15:49:31Z",
+      "updated_at": "2026-12-21T15:49:32Z",
+      "browser_download_url": "https://github.com/papaonlegs/rattle-crypto/releases/download/v0.3.0/rattle-crypto-0.3.0.tar.gz"
+    }
+  ],
+  "tarball_url": "https://api.github.com/repos/papaonlegs/rattle-crypto/tarball/v0.3.0",
+  "zipball_url": "https://api.github.com/repos/papaonlegs/rattle-crypto/zipball/v0.3.0"
+}

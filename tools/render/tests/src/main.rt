@@ -1,0 +1,343 @@
+//! Cases for the stats half of `site_render`: the orders, and every page with
+//! missing or partial stats. Prints one line per failure and a summary, and
+//! exits non-zero if anything failed, so `bazel run` is a test.
+//!
+//!     bazel run //tools/render/tests:cases
+//!
+//! The harness itself is `#![dialect(Rust)]`, like rattle-time's: its helpers
+//! are test scaffolding, checked by running rather than proved. What it tests,
+//! `site_render`, is plain Rattle and `#![total]`.
+
+#![dialect(Rust)]
+#![targets("x86_64-linux")]
+
+use std::io::{self, Write};
+use std::process::ExitCode;
+use std::vec::Vec;
+
+use site_render::{
+    Day, Mod, SORT_DOWNLOADS, SORT_NAME, SORT_UPDATED, Stats, VersionStats, Version, bar_height,
+    before, index_rows_by, less, no_stats, order, row_downloads, sort_nav, sparkline, stats_block,
+    stats_note, version_downloads, version_rows, version_size,
+};
+
+fn bytes(s: &str) -> Vec<u8> {
+    let b = s.as_bytes();
+    let mut out: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    while i < b.len() {
+        out.push(b[i]);
+        i += 1;
+    }
+    out
+}
+
+fn contains(hay: &[u8], needle: &str) -> bool {
+    count(hay, needle) > 0
+}
+
+fn count(hay: &[u8], needle: &str) -> usize {
+    let n = needle.as_bytes();
+    let mut found: usize = 0;
+    if n.len() == 0 || n.len() > hay.len() {
+        return 0;
+    }
+    let mut i: usize = 0;
+    while i + n.len() <= hay.len() {
+        let mut j: usize = 0;
+        let mut eq = true;
+        while j < n.len() {
+            if hay[i + j] != n[j] {
+                eq = false;
+            }
+            j += 1;
+        }
+        if eq {
+            found += 1;
+        }
+        i += 1;
+    }
+    found
+}
+
+/// Position of the first match, or hay.len().
+fn find(hay: &[u8], needle: &str) -> usize {
+    let n = needle.as_bytes();
+    let mut i: usize = 0;
+    while i + n.len() <= hay.len() {
+        let mut j: usize = 0;
+        let mut eq = true;
+        while j < n.len() {
+            if hay[i + j] != n[j] {
+                eq = false;
+            }
+            j += 1;
+        }
+        if eq {
+            return i;
+        }
+        i += 1;
+    }
+    hay.len()
+}
+
+fn module(name: &str, stats: Stats) -> Mod {
+    let mut versions: Vec<Version> = Vec::new();
+    versions.push(Version {
+        version: bytes("0.1.0"),
+        url: bytes("https://example.com/x.tar.gz"),
+        integrity: bytes("sha256-x"),
+        strip_prefix: bytes("x"),
+    });
+    Mod {
+        name: bytes(name),
+        description: bytes("A module."),
+        proof: bytes("#![total]"),
+        licence: bytes("MIT"),
+        repo: Vec::new(),
+        tests: Vec::new(),
+        caveats: Vec::new(),
+        mirror_pin: Vec::new(),
+        homepage: Vec::new(),
+        versions: versions,
+        tags: Vec::new(),
+        stats: stats,
+    }
+}
+
+fn counted(total: usize, recent: usize, released: &str) -> Stats {
+    let mut s = no_stats();
+    s.known = true;
+    s.total = total;
+    s.recent = recent;
+    s.recent_complete = true;
+    s.last_release = bytes(released);
+    s.released_at = bytes(released);
+    s
+}
+
+#[derive(Drop)]
+struct Run {
+    passed: usize,
+    failed: usize,
+    log: Vec<u8>,
+}
+
+impl Run {
+    fn check(&mut self, ok: bool, what: &str) {
+        if ok {
+            self.passed += 1;
+        } else {
+            self.failed += 1;
+            let b = "  FAIL ".as_bytes();
+            let mut i: usize = 0;
+            while i < b.len() {
+                self.log.push(b[i]);
+                i += 1;
+            }
+            let w = what.as_bytes();
+            let mut j: usize = 0;
+            while j < w.len() {
+                self.log.push(w[j]);
+                j += 1;
+            }
+            self.log.push(b'\n');
+        }
+    }
+}
+
+fn names_in(mods: &Vec<Mod>, seq: &Vec<usize>) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    let mut k: usize = 0;
+    while k < seq.len() {
+        if k > 0 {
+            out.push(b',');
+        }
+        let n = &mods[seq[k]].name;
+        let mut i: usize = 0;
+        while i < n.len() {
+            out.push(n[i]);
+            i += 1;
+        }
+        k += 1;
+    }
+    out
+}
+
+fn same_text(a: &[u8], b: &str) -> bool {
+    a.len() == b.as_bytes().len() && count(a, b) == 1
+}
+
+fn fixture() -> Vec<Mod> {
+    // Deliberately not in any of the three orders.
+    let mut mods: Vec<Mod> = Vec::new();
+    mods.push(module("echo", counted(3, 0, "2026-12-21T01:00:00Z")));
+    mods.push(module("charlie_new", no_stats()));
+    mods.push(module("alpha", counted(10, 5, "2026-12-21T09:30:00Z")));
+    mods.push(module("delta", counted(9, 9, "2026-12-22")));
+    mods.push(module("bravo", counted(20, 5, "")));
+    mods
+}
+
+fn main() -> io::Result<ExitCode> {
+    let mut run = Run { passed: 0, failed: 0, log: Vec::new() };
+    let mods = fixture();
+
+    // ---- orders ---------------------------------------------------------------
+    let by_dl = order(&mods, SORT_DOWNLOADS);
+    run.check(
+        same_text(names_in(&mods, &by_dl).as_slice(), "delta,bravo,alpha,echo,charlie_new"),
+        "downloads: recent, then all-time, then name; no data last",
+    );
+    let by_name = order(&mods, SORT_NAME);
+    run.check(
+        same_text(names_in(&mods, &by_name).as_slice(), "alpha,bravo,charlie_new,delta,echo"),
+        "name order",
+    );
+    let by_up = order(&mods, SORT_UPDATED);
+    run.check(
+        same_text(names_in(&mods, &by_up).as_slice(), "delta,alpha,echo,bravo,charlie_new"),
+        "updated: newest release first, unknown last, then name",
+    );
+
+    // Every order is a permutation, including of nothing and of one.
+    let none: Vec<Mod> = Vec::new();
+    run.check(order(&none, SORT_DOWNLOADS).len() == 0, "order of no modules is empty");
+    let mut one: Vec<Mod> = Vec::new();
+    one.push(module("solo", no_stats()));
+    run.check(order(&one, SORT_DOWNLOADS).len() == 1, "order of one module");
+    run.check(by_dl.len() == mods.len() && by_up.len() == mods.len(), "orders keep every module");
+
+    // All modules without data: the downloads order falls back to the name.
+    let mut blank: Vec<Mod> = Vec::new();
+    blank.push(module("zulu", no_stats()));
+    blank.push(module("yankee", no_stats()));
+    run.check(
+        same_text(names_in(&blank, &order(&blank, SORT_DOWNLOADS)).as_slice(), "yankee,zulu"),
+        "no stats at all: by name",
+    );
+
+    // An unknown sort key is still a valid order: by name.
+    run.check(
+        same_text(names_in(&mods, &order(&mods, 7)).as_slice(), "alpha,bravo,charlie_new,delta,echo"),
+        "unknown key sorts by name",
+    );
+
+    run.check(less("a".as_bytes(), "b".as_bytes()), "less a<b");
+    run.check(less("ab".as_bytes(), "abc".as_bytes()), "less prefix first");
+    run.check(!less("abc".as_bytes(), "abc".as_bytes()), "less is strict");
+    run.check(!before(&mods[0], &mods[0], SORT_DOWNLOADS), "before is irreflexive");
+
+    // ---- the index rows -------------------------------------------------------
+    let rows = index_rows_by(&mods, SORT_DOWNLOADS);
+    run.check(count(rows.as_slice(), "<li class=\"module\"") == 5, "five rows");
+    run.check(count(rows.as_slice(), "No download data yet") == 1, "the new module says no data");
+    run.check(
+        find(rows.as_slice(), "data-name=\"delta\"") < find(rows.as_slice(), "data-name=\"charlie_new\""),
+        "rows come out in order",
+    );
+    run.check(contains(rows.as_slice(), "<strong>9</strong> in 30 days &middot; 9 all-time"), "row count");
+
+    let mut mirrored = module("mirrored", counted(29, 29, "2026-12-21"));
+    mirrored.mirror_pin = bytes("abc123");
+    run.check(contains(row_downloads(&mirrored).as_slice(), "from our mirror"), "mirror row is labelled");
+    run.check(!contains(row_downloads(&mods[2]).as_slice(), "mirror"), "first-party row is not");
+
+    // ---- sort control ---------------------------------------------------------
+    let nav = sort_nav(SORT_UPDATED);
+    run.check(count(nav.as_slice(), "aria-current") == 1, "one current order");
+    run.check(contains(nav.as_slice(), "href=\"/sort/updated/#modules\" aria-current=\"page\""), "updated is current");
+    run.check(contains(nav.as_slice(), "href=\"/#modules\""), "downloads links to /");
+
+    let note = stats_note("2026-12-22".as_bytes(), "2026-12-23".as_bytes());
+    run.check(contains(note.as_slice(), "own CI and tests before 2026-12-23"), "own-traffic note");
+    run.check(!contains(stats_note("".as_bytes(), "".as_bytes()).as_slice(), "before"), "no cutoff, no claim");
+
+    // ---- module page ----------------------------------------------------------
+    let empty = stats_block(&mods[1], "2026-12-23".as_bytes());
+    run.check(contains(empty.as_slice(), "No download data yet"), "module page without stats renders");
+    run.check(!contains(empty.as_slice(), "<svg"), "and draws no chart");
+
+    let mut partial = counted(130, 30, "2026-12-21");
+    partial.recent_complete = false;
+    partial.own_ci = 12;
+    let mut days: Vec<Day> = Vec::new();
+    days.push(Day { known: false, n: 0 });
+    days.push(Day { known: true, n: 0 });
+    days.push(Day { known: true, n: 4 });
+    partial.days = days;
+    let pm = module("partial", partial);
+    let block = stats_block(&pm, "2026-12-23".as_bytes());
+    run.check(contains(block.as_slice(), "<dd>30+</dd>"), "partial window is a lower bound");
+    run.check(contains(block.as_slice(), "lower bound"), "and says so");
+    run.check(contains(block.as_slice(), "12 of the all-time count"), "own CI share");
+    run.check(!contains(block.as_slice(), "Stars"), "no stars tile without stars");
+    run.check(count(block.as_slice(), "class=\"gap\"") == 1, "unknown day is a gap");
+    run.check(count(block.as_slice(), "class=\"bar\"") == 1, "a day with downloads is a bar");
+    run.check(count(block.as_slice(), "class=\"zero\"") == 1, "a day with none is a baseline");
+
+    let mut xss = counted(1, 1, "<b>");
+    xss.last_commit = bytes("\"x");
+    xss.issues_known = true;
+    let xb = stats_block(&module("x", xss), "<i>".as_bytes());
+    run.check(!contains(xb.as_slice(), "<b>") && !contains(xb.as_slice(), "<i>"), "stats text is escaped");
+
+    // ---- versions table -------------------------------------------------------
+    run.check(same_text(version_downloads(&mods[1].stats, "0.1.0".as_bytes()).as_slice(), "&ndash;"),
+              "missing version count is a dash");
+    let mut vs = counted(7, 7, "2026-12-21");
+    vs.versions.push(VersionStats { version: bytes("0.1.0"), known: true, downloads: 7, size_known: true, size: 11884 });
+    vs.versions.push(VersionStats { version: bytes("0.2.0"), known: false, downloads: 0, size_known: false, size: 0 });
+    run.check(same_text(version_downloads(&vs, "0.1.0".as_bytes()).as_slice(), "7"), "version count");
+    run.check(same_text(version_downloads(&vs, "0.2.0".as_bytes()).as_slice(), "&ndash;"), "unknown version count");
+    run.check(contains(version_size(&vs, "0.1.0".as_bytes()).as_slice(), "(12 KB)"), "size rounds up");
+    run.check(version_size(&vs, "0.2.0".as_bytes()).len() == 0, "unknown size is omitted");
+    let vm = module("v", vs);
+    run.check(contains(version_rows(&vm).as_slice(), "<td class=\"num\">7</td>"), "table shows the count");
+
+    // ---- sparkline ------------------------------------------------------------
+    run.check(bar_height(0, 0) == 0, "0 of 0");
+    run.check(bar_height(0, 10) == 0, "0 of 10");
+    run.check(bar_height(1, 1000) == 1, "a quiet day still shows");
+    run.check(bar_height(1000, 1000) == 20, "the busiest day is full height");
+    run.check(bar_height(5, 10) == 10, "half");
+    run.check(bar_height(18446744073709551615, 18446744073709551615) == 20, "no overflow at the top");
+    run.check(bar_height(20, 10) == 20, "clamped");
+    let nothing: Vec<Day> = Vec::new();
+    let s0 = sparkline(&nothing);
+    run.check(contains(s0.as_slice(), "<svg") && !contains(s0.as_slice(), "<rect"), "empty sparkline");
+
+    // ---- report ----------------------------------------------------------------
+    io::stdout().write_all(run.log.as_slice())?;
+    let mut line: Vec<u8> = Vec::new();
+    let a = site_render::decimal(run.passed);
+    let mut i: usize = 0;
+    while i < a.len() {
+        line.push(a[i]);
+        i += 1;
+    }
+    let mid = " passed, ".as_bytes();
+    let mut j: usize = 0;
+    while j < mid.len() {
+        line.push(mid[j]);
+        j += 1;
+    }
+    let f = site_render::decimal(run.failed);
+    let mut k: usize = 0;
+    while k < f.len() {
+        line.push(f[k]);
+        k += 1;
+    }
+    let tail = " failed\n".as_bytes();
+    let mut t: usize = 0;
+    while t < tail.len() {
+        line.push(tail[t]);
+        t += 1;
+    }
+    io::stdout().write_all(b"render cases: ")?;
+    io::stdout().write_all(line.as_slice())?;
+    if run.failed > 0 {
+        return Ok(ExitCode::FAILURE);
+    }
+    Ok(ExitCode::SUCCESS)
+}

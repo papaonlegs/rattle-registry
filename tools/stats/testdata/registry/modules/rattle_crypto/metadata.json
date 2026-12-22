@@ -1,0 +1,18 @@
+{
+    "homepage": "https://github.com/papaonlegs/rattle-crypto",
+    "maintainers": [
+        {
+            "name": "Farouk Umar",
+            "github": "papaonlegs"
+        }
+    ],
+    "repository": [
+        "github:papaonlegs/rattle-crypto"
+    ],
+    "versions": [
+        "0.1.0",
+        "0.2.0",
+        "0.3.0"
+    ],
+    "yanked_versions": {}
+}

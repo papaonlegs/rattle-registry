@@ -24,6 +24,75 @@ pub struct Version {
     pub strip_prefix: Vec<u8>,
 }
 
+/// One day of downloads. `known` is false for a day the history cannot say
+/// anything about (before the first snapshot that covers it).
+#[derive(Drop)]
+pub struct Day {
+    pub known: bool,
+    pub n: usize,
+}
+
+/// Download count and tarball size for one published version.
+#[derive(Drop)]
+pub struct VersionStats {
+    pub version: Vec<u8>,
+    pub known: bool,
+    pub downloads: usize,
+    pub size_known: bool,
+    pub size: usize,
+}
+
+/// What `stats/latest.json` says about a module. Every field can be missing:
+/// a module added since the last snapshot has no entry at all, and a module
+/// whose artifact is not a GitHub release asset has no count. Missing is shown
+/// as missing and sorted last, never as zero.
+#[derive(Drop)]
+pub struct Stats {
+    /// Whether there is a download count at all.
+    pub known: bool,
+    pub total: usize,
+    pub recent: usize,
+    /// False when the 30-day figure is a lower bound, because the history does
+    /// not reach back to the start of the window.
+    pub recent_complete: bool,
+    /// Fetches by this registry's own CI before the cache, from
+    /// stats/own-traffic.json. Already included in `total`.
+    pub own_ci: usize,
+    pub stars_known: bool,
+    pub stars: usize,
+    pub issues_known: bool,
+    pub issues: usize,
+    /// `YYYY-MM-DD`, or empty.
+    pub last_release: Vec<u8>,
+    /// The same release's full RFC 3339 timestamp, for ordering: two releases
+    /// on one day still have an order.
+    pub released_at: Vec<u8>,
+    pub last_commit: Vec<u8>,
+    /// The last 30 days, oldest first.
+    pub days: Vec<Day>,
+    pub versions: Vec<VersionStats>,
+}
+
+/// Stats for a module the snapshot has never seen.
+pub fn no_stats() -> Stats {
+    Stats {
+        known: false,
+        total: 0,
+        recent: 0,
+        recent_complete: false,
+        own_ci: 0,
+        stars_known: false,
+        stars: 0,
+        issues_known: false,
+        issues: 0,
+        last_release: Vec::new(),
+        released_at: Vec::new(),
+        last_commit: Vec::new(),
+        days: Vec::new(),
+        versions: Vec::new(),
+    }
+}
+
 /// A module, as the site presents it: the registry's own facts plus the
 /// catalogue's description of it.
 #[derive(Drop)]
@@ -47,6 +116,8 @@ pub struct Mod {
     /// the catalogue. Lowercase, hyphenated, one word each; the index page
     /// filters on them.
     pub tags: Vec<Vec<u8>>,
+    /// Downloads and repository facts, from stats/latest.json.
+    pub stats: Stats,
 }
 
 fn put(out: &mut Vec<u8>, from: &[u8]) {
@@ -220,11 +291,31 @@ pub fn tag_links(m: &Mod) -> Vec<u8> {
 /// the filter on the index page reads: the filter never retypes a module, so it
 /// cannot disagree with the list it filters.
 pub fn index_rows(mods: &Vec<Mod>) -> Vec<u8> {
+    index_rows_by(mods, SORT_DOWNLOADS)
+}
+
+/// The rows in one of the three orders. Every module appears exactly once
+/// whatever its stats say: the order only decides where.
+pub fn index_rows_by(mods: &Vec<Mod>, key: usize) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::new();
     put(&mut out, "<ul class=\"rows modules\" id=\"module-list\">\n".as_bytes());
-    let mut i: usize = 0;
-    while i < mods.len() {
-        let m = &mods[i];
+    let seq = order(mods, key);
+    let mut k: usize = 0;
+    while k < seq.len() {
+        let at = seq[k];
+        if at < mods.len() {
+            put(&mut out, index_row(&mods[at]).as_slice());
+        }
+        k += 1;
+    }
+    put(&mut out, "</ul>\n".as_bytes());
+    out
+}
+
+/// One module's `<li>`.
+fn index_row(m: &Mod) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    {
         put(&mut out, "  <li class=\"module\" data-name=\"".as_bytes());
         put(&mut out, escape(m.name.as_slice()).as_slice());
         put(&mut out, "\" data-tags=\"".as_bytes());
@@ -242,7 +333,9 @@ pub fn index_rows(mods: &Vec<Mod>) -> Vec<u8> {
             put(&mut out, decimal(m.versions.len() - 1).as_slice());
             put(&mut out, " earlier</span>".as_bytes());
         }
-        put(&mut out, "</span>\n    </div>\n    <span class=\"desc\">".as_bytes());
+        put(&mut out, "</span>\n    </div>\n".as_bytes());
+        put(&mut out, row_downloads(m).as_slice());
+        put(&mut out, "    <span class=\"desc\">".as_bytes());
         put(&mut out, escape(m.description.as_slice()).as_slice());
         put(&mut out, "</span>\n    <div class=\"meta\">".as_bytes());
         put(&mut out, badges(m).as_slice());
@@ -252,9 +345,7 @@ pub fn index_rows(mods: &Vec<Mod>) -> Vec<u8> {
             put(&mut out, "</span>".as_bytes());
         }
         put(&mut out, "</div>\n  </li>\n".as_bytes());
-        i += 1;
     }
-    put(&mut out, "</ul>\n".as_bytes());
     out
 }
 
@@ -283,7 +374,11 @@ pub fn version_rows(m: &Mod) -> Vec<u8> {
         put(&mut out, escape(v.version.as_slice()).as_slice());
         put(&mut out, "</code></td><td><a href=\"".as_bytes());
         put(&mut out, escape(v.url.as_slice()).as_slice());
-        put(&mut out, "\">download</a></td><td><span class=\"integrity\">".as_bytes());
+        put(&mut out, "\">download</a>".as_bytes());
+        put(&mut out, version_size(&m.stats, v.version.as_slice()).as_slice());
+        put(&mut out, "</td><td class=\"num\">".as_bytes());
+        put(&mut out, version_downloads(&m.stats, v.version.as_slice()).as_slice());
+        put(&mut out, "</td><td><span class=\"integrity\">".as_bytes());
         put(&mut out, escape(v.integrity.as_slice()).as_slice());
         put(&mut out, "</span></td></tr>\n".as_bytes());
     }
@@ -407,4 +502,364 @@ pub fn decimal(n: usize) -> Vec<u8> {
     }
     digits.reverse();
     digits
+}
+
+// ---- stats: ordering ---------------------------------------------------------
+
+pub const SORT_DOWNLOADS: usize = 0;
+pub const SORT_UPDATED: usize = 1;
+pub const SORT_NAME: usize = 2;
+
+/// Byte-wise `a < b`; a proper prefix sorts first.
+pub fn less(a: &[u8], b: &[u8]) -> bool {
+    let mut i: usize = 0;
+    while i < a.len() && i < b.len() {
+        if a[i] != b[i] {
+            return a[i] < b[i];
+        }
+        i += 1;
+    }
+    a.len() < b.len()
+}
+
+/// Whether `a` is listed before `b` in the order `key`.
+///
+/// Downloads: modules with a count before those without, then the last 30
+/// days, then all-time, then name. Updated: newest release first, modules
+/// with no known release last, then name. Name: name. Every order ends on the
+/// name, and names are directory names and so distinct, which makes each order
+/// strict and total.
+pub fn before(a: &Mod, b: &Mod, key: usize) -> bool {
+    if key == SORT_DOWNLOADS {
+        if a.stats.known != b.stats.known {
+            return a.stats.known;
+        }
+        if a.stats.known {
+            if a.stats.recent != b.stats.recent {
+                return a.stats.recent > b.stats.recent;
+            }
+            if a.stats.total != b.stats.total {
+                return a.stats.total > b.stats.total;
+            }
+        }
+    } else if key == SORT_UPDATED {
+        let ka = a.stats.released_at.len() > 0;
+        let kb = b.stats.released_at.len() > 0;
+        if ka != kb {
+            return ka;
+        }
+        if !same(a.stats.released_at.as_slice(), b.stats.released_at.as_slice()) {
+            return less(b.stats.released_at.as_slice(), a.stats.released_at.as_slice());
+        }
+    }
+    less(a.name.as_slice(), b.name.as_slice())
+}
+
+/// How many modules come before `mods[at]`.
+fn rank(mods: &Vec<Mod>, at: usize, key: usize) -> usize {
+    let mut n: usize = 0;
+    if at >= mods.len() {
+        return n;
+    }
+    let mut j: usize = 0;
+    while j < mods.len() {
+        if j != at && before(&mods[j], &mods[at], key) {
+            n += 1;
+        }
+        j += 1;
+    }
+    n
+}
+
+/// The indices of `mods` in the order `key`.
+///
+/// By rank rather than by an in-place sort, so that there is nothing to prove
+/// about swaps: each index is emitted at its own rank. Cubic, which at the size
+/// of this registry is a few thousand comparisons. If two modules ever tied,
+/// both would share a rank and still each appear once.
+pub fn order(mods: &Vec<Mod>, key: usize) -> Vec<usize> {
+    let mut out: Vec<usize> = Vec::new();
+    let mut r: usize = 0;
+    while r < mods.len() {
+        let mut i: usize = 0;
+        while i < mods.len() {
+            if rank(mods, i, key) == r {
+                out.push(i);
+            }
+            i += 1;
+        }
+        r += 1;
+    }
+    out
+}
+
+// ---- stats: what the pages show ---------------------------------------------------
+
+/// The sort control above the list. Plain links to pre-rendered pages, so it
+/// works without JavaScript and each order has its own URL.
+pub fn sort_nav(key: usize) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    put(&mut out, "<nav class=\"sort\" aria-label=\"Sort modules\"><span class=\"filter-label\">Sort</span> ".as_bytes());
+    sort_link(&mut out, "/#modules".as_bytes(), "Downloads".as_bytes(), key == SORT_DOWNLOADS);
+    sort_link(&mut out, "/sort/updated/#modules".as_bytes(), "Recently updated".as_bytes(), key == SORT_UPDATED);
+    sort_link(&mut out, "/sort/name/#modules".as_bytes(), "Name".as_bytes(), key == SORT_NAME);
+    put(&mut out, "</nav>".as_bytes());
+    out
+}
+
+fn sort_link(out: &mut Vec<u8>, href: &[u8], label: &[u8], current: bool) {
+    put(out, "<a class=\"sort-link\" href=\"".as_bytes());
+    put(out, href);
+    put(out, "\"".as_bytes());
+    if current {
+        put(out, " aria-current=\"page\"".as_bytes());
+    }
+    put(out, ">".as_bytes());
+    put(out, label);
+    put(out, "</a> ".as_bytes());
+}
+
+/// What a count means, said once above the list.
+pub fn stats_note(as_of: &[u8], cutoff: &[u8]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    put(&mut out, "<p class=\"note stats-note\">Downloads are GitHub&rsquo;s count for each version&rsquo;s release asset".as_bytes());
+    if as_of.len() > 0 {
+        put(&mut out, ", as of ".as_bytes());
+        put(&mut out, escape(as_of).as_slice());
+    }
+    put(&mut out, ". Mirrored modules count downloads from this registry&rsquo;s mirror only.".as_bytes());
+    if cutoff.len() > 0 {
+        put(&mut out, " Counts include the maintainers&rsquo; own CI and tests before ".as_bytes());
+        put(&mut out, escape(cutoff).as_slice());
+        put(&mut out, ", so early numbers are mostly us.".as_bytes());
+    }
+    put(&mut out, "</p>".as_bytes());
+    out
+}
+
+/// The count on an index row.
+pub fn row_downloads(m: &Mod) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    put(&mut out, "    <span class=\"downloads\">".as_bytes());
+    if !m.stats.known {
+        put(&mut out, "No download data yet".as_bytes());
+    } else {
+        put(&mut out, "<strong>".as_bytes());
+        put(&mut out, decimal(m.stats.recent).as_slice());
+        put(&mut out, "</strong> in 30 days &middot; ".as_bytes());
+        put(&mut out, decimal(m.stats.total).as_slice());
+        put(&mut out, " all-time".as_bytes());
+        if m.mirror_pin.len() > 0 {
+            put(&mut out, " &middot; from our mirror".as_bytes());
+        }
+    }
+    put(&mut out, "</span>\n".as_bytes());
+    out
+}
+
+/// Where `version` is in `s.versions`, or `s.versions.len()` if it is not.
+fn version_at(s: &Stats, version: &[u8]) -> usize {
+    let mut i: usize = 0;
+    while i < s.versions.len() {
+        if same(s.versions[i].version.as_slice(), version) {
+            return i;
+        }
+        i += 1;
+    }
+    i
+}
+
+/// A version's download count for the table, or a dash.
+pub fn version_downloads(s: &Stats, version: &[u8]) -> Vec<u8> {
+    let at = version_at(s, version);
+    if at < s.versions.len() && s.versions[at].known {
+        return decimal(s.versions[at].downloads);
+    }
+    let mut out: Vec<u8> = Vec::new();
+    put(&mut out, "&ndash;".as_bytes());
+    out
+}
+
+/// ` <span class="note">(12 KB)</span>`, rounded up, or nothing.
+pub fn version_size(s: &Stats, version: &[u8]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    let at = version_at(s, version);
+    if at < s.versions.len() && s.versions[at].size_known {
+        let size = s.versions[at].size;
+        let mut kb = size / 1024;
+        if size % 1024 > 0 && kb < 1000000000 {
+            kb += 1;
+        }
+        put(&mut out, " <span class=\"note\">(".as_bytes());
+        put(&mut out, decimal(kb).as_slice());
+        put(&mut out, " KB)</span>".as_bytes());
+    }
+    out
+}
+
+const SPARK_HEIGHT: usize = 20;
+const SPARK_CAP: usize = 1000000000;
+
+/// Bar height for `v` out of `max`, in 0..=SPARK_HEIGHT. A day with any
+/// downloads gets at least one unit, so a quiet day is not drawn as empty.
+pub fn bar_height(v: usize, max: usize) -> usize {
+    if max == 0 || v == 0 {
+        return 0;
+    }
+    let mut vc = v;
+    if vc > SPARK_CAP {
+        vc = SPARK_CAP;
+    }
+    let mut mc = max;
+    if mc > SPARK_CAP {
+        mc = SPARK_CAP;
+    }
+    let h = (vc * SPARK_HEIGHT + mc - 1) / mc;
+    if h > SPARK_HEIGHT {
+        return SPARK_HEIGHT;
+    }
+    if h == 0 {
+        return 1;
+    }
+    h
+}
+
+/// Downloads per day as inline SVG bars, drawn server-side: no script, no
+/// image request, and the CSP needs nothing new. A day with no downloads is a
+/// one-unit baseline; a day with no data is a fainter one, so "no data" never
+/// looks like "no downloads".
+pub fn sparkline(days: &Vec<Day>) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    let mut max: usize = 0;
+    let mut sum: usize = 0;
+    let mut known: usize = 0;
+    let mut i: usize = 0;
+    while i < days.len() {
+        if days[i].known {
+            if days[i].n > max {
+                max = days[i].n;
+            }
+            if sum < SPARK_CAP && days[i].n < SPARK_CAP {
+                sum += days[i].n;
+            }
+            if known < SPARK_CAP {
+                known += 1;
+            }
+        }
+        i += 1;
+    }
+    put(&mut out, "<svg class=\"spark\" viewBox=\"0 0 ".as_bytes());
+    put(&mut out, decimal(days.len()).as_slice());
+    put(&mut out, " 20\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Downloads per day over the last ".as_bytes());
+    put(&mut out, decimal(days.len()).as_slice());
+    put(&mut out, " days: ".as_bytes());
+    put(&mut out, decimal(sum).as_slice());
+    put(&mut out, " on the ".as_bytes());
+    put(&mut out, decimal(known).as_slice());
+    put(&mut out, " days with data, at most ".as_bytes());
+    put(&mut out, decimal(max).as_slice());
+    put(&mut out, " in a day\">".as_bytes());
+    let mut d: usize = 0;
+    while d < days.len() {
+        if days[d].known {
+            let mut h = bar_height(days[d].n, max);
+            if h > SPARK_HEIGHT {
+                h = SPARK_HEIGHT;
+            }
+            if h == 0 {
+                // A day with no downloads is a baseline, not nothing.
+                h = 1;
+                put(&mut out, "<rect class=\"zero\" x=\"".as_bytes());
+            } else {
+                put(&mut out, "<rect class=\"bar\" x=\"".as_bytes());
+            }
+            put(&mut out, decimal(d).as_slice());
+            put(&mut out, "\" width=\"0.8\" y=\"".as_bytes());
+            put(&mut out, decimal(SPARK_HEIGHT - h).as_slice());
+            put(&mut out, "\" height=\"".as_bytes());
+            put(&mut out, decimal(h).as_slice());
+            put(&mut out, "\"></rect>".as_bytes());
+        } else {
+            put(&mut out, "<rect class=\"gap\" x=\"".as_bytes());
+            put(&mut out, decimal(d).as_slice());
+            put(&mut out, "\" width=\"0.8\" y=\"19\" height=\"1\"></rect>".as_bytes());
+        }
+        d += 1;
+    }
+    put(&mut out, "</svg>".as_bytes());
+    out
+}
+
+fn tile(out: &mut Vec<u8>, term: &[u8], value: &[u8]) {
+    put(out, "<div><dt>".as_bytes());
+    put(out, term);
+    put(out, "</dt><dd>".as_bytes());
+    put(out, value);
+    put(out, "</dd></div>".as_bytes());
+}
+
+/// The stats block on a module page.
+pub fn stats_block(m: &Mod, cutoff: &[u8]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    let s = &m.stats;
+    put(&mut out, "<h2 id=\"stats\">Downloads</h2>\n  <div class=\"stats\">\n".as_bytes());
+    if !s.known {
+        put(&mut out, "    <p class=\"note\">No download data yet. Counts are collected once a day; a module added since the last collection has none.</p>\n  </div>".as_bytes());
+        return out;
+    }
+    put(&mut out, "    <dl class=\"tiles\">".as_bytes());
+    let mut recent = decimal(s.recent);
+    if !s.recent_complete {
+        put(&mut recent, "+".as_bytes());
+    }
+    tile(&mut out, "Last 30 days".as_bytes(), recent.as_slice());
+    tile(&mut out, "All-time".as_bytes(), decimal(s.total).as_slice());
+    if s.stars_known {
+        tile(&mut out, "Stars".as_bytes(), decimal(s.stars).as_slice());
+    }
+    if s.last_release.len() > 0 {
+        tile(&mut out, "Last release".as_bytes(), escape(s.last_release.as_slice()).as_slice());
+    }
+    put(&mut out, "</dl>\n".as_bytes());
+    if s.days.len() > 0 {
+        put(&mut out, "    <figure class=\"spark-figure\">".as_bytes());
+        put(&mut out, sparkline(&s.days).as_slice());
+        put(&mut out, "<figcaption class=\"note\">Downloads per day, last 30 days. A flat line is a day with none; a faint one, a day with no data yet.</figcaption></figure>\n".as_bytes());
+    }
+    put(&mut out, "    <p class=\"note\">".as_bytes());
+    if m.mirror_pin.len() > 0 {
+        put(&mut out, "<strong>Mirrored module:</strong> these are downloads of this registry&rsquo;s mirror copy only, not of the upstream project, which may be fetched far more elsewhere. ".as_bytes());
+    }
+    put(&mut out, "GitHub&rsquo;s download count for each version&rsquo;s release asset, per version in the table below.".as_bytes());
+    if !s.recent_complete {
+        put(&mut out, " The 30-day figure is a lower bound: the daily history does not yet reach back to the start of the window.".as_bytes());
+    }
+    if cutoff.len() > 0 {
+        put(&mut out, " Counts include the maintainers&rsquo; own CI and tests before ".as_bytes());
+        put(&mut out, escape(cutoff).as_slice());
+        if s.own_ci > 0 {
+            put(&mut out, "; ".as_bytes());
+            put(&mut out, decimal(s.own_ci).as_slice());
+            put(&mut out, " of the all-time count are this registry&rsquo;s CI alone".as_bytes());
+        }
+        put(&mut out, ".".as_bytes());
+    }
+    if s.issues_known || s.last_commit.len() > 0 {
+        put(&mut out, " Upstream:".as_bytes());
+        if s.issues_known {
+            put(&mut out, " ".as_bytes());
+            put(&mut out, decimal(s.issues).as_slice());
+            put(&mut out, " open issues".as_bytes());
+        }
+        if s.last_commit.len() > 0 {
+            if s.issues_known {
+                put(&mut out, ",".as_bytes());
+            }
+            put(&mut out, " last commit ".as_bytes());
+            put(&mut out, escape(s.last_commit.as_slice()).as_slice());
+        }
+        put(&mut out, ".".as_bytes());
+    }
+    put(&mut out, "</p>\n  </div>".as_bytes());
+    out
 }

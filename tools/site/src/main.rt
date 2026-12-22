@@ -29,8 +29,9 @@ use std::vec::Vec;
 use coilson::{Json, read};
 use registry_check::parse_source;
 use site_render::{
-    Mod, Version, caveats_box, dep_snippet, escape, facts, index_rows, meta_description, replace,
-    version_rows,
+    Day, Mod, SORT_DOWNLOADS, SORT_NAME, SORT_UPDATED, Stats, Version, VersionStats, caveats_box,
+    dep_snippet, escape, facts, index_rows_by, meta_description, no_stats, replace, sort_nav,
+    stats_block, stats_note, version_rows,
 };
 
 fn join(a: &str, b: &str) -> String {
@@ -158,8 +159,145 @@ fn strings(tree: &Json, name: &str) -> Vec<Vec<u8>> {
     out
 }
 
+// ---- stats/latest.json ----------------------------------------------------------
+//
+// Written by tools/stats/collect.py. Read leniently: the file may be missing
+// (a fresh clone, or a fork with no collector), a module may be missing from it
+// (added since the last snapshot), and any value may be null. Each of those
+// leaves that fact unknown, and the page says so rather than showing a zero.
+
+/// A non-negative integer member, or None.
+fn count(tree: &Json, name: &str) -> Option<usize> {
+    match tree.get(name) {
+        Some(value) => match value {
+            Json::Number(n) => match n.as_u64() {
+                Some(v) => Some(v as usize),
+                None => None,
+            },
+            _ => None,
+        },
+        None => None,
+    }
+}
+
+fn flag(tree: &Json, name: &str) -> bool {
+    match tree.get(name) {
+        Some(value) => match value {
+            Json::Bool(b) => *b,
+            _ => false,
+        },
+        None => false,
+    }
+}
+
+/// The `YYYY-MM-DD` of an RFC 3339 string member, or empty.
+fn date(tree: &Json, name: &str) -> Vec<u8> {
+    let full = member(tree, name);
+    let mut out: Vec<u8> = Vec::new();
+    if full.len() >= 10 {
+        let mut i: usize = 0;
+        while i < 10 {
+            out.push(full[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+fn stats_for(entry: &Json) -> Stats {
+    let mut s = no_stats();
+    match count(entry, "downloads") {
+        Some(n) => {
+            s.known = true;
+            s.total = n;
+        }
+        None => {}
+    }
+    match count(entry, "downloads_30d") {
+        Some(n) => s.recent = n,
+        None => {}
+    }
+    s.recent_complete = flag(entry, "downloads_30d_complete");
+    match count(entry, "own_ci_fetches") {
+        Some(n) => s.own_ci = n,
+        None => {}
+    }
+    match count(entry, "stars") {
+        Some(n) => {
+            s.stars_known = true;
+            s.stars = n;
+        }
+        None => {}
+    }
+    match count(entry, "open_issues") {
+        Some(n) => {
+            s.issues_known = true;
+            s.issues = n;
+        }
+        None => {}
+    }
+    s.last_release = date(entry, "latest_release");
+    s.released_at = member(entry, "latest_release");
+    s.last_commit = date(entry, "last_commit");
+    match entry.get("daily") {
+        Some(value) => match value {
+            Json::Array(items) => {
+                let mut i: usize = 0;
+                while i < items.len() {
+                    match &items[i] {
+                        Json::Number(n) => match n.as_u64() {
+                            Some(v) => s.days.push(Day { known: true, n: v as usize }),
+                            None => s.days.push(Day { known: false, n: 0 }),
+                        },
+                        _ => s.days.push(Day { known: false, n: 0 }),
+                    }
+                    i += 1;
+                }
+            }
+            _ => {}
+        },
+        None => {}
+    }
+    match entry.get("versions") {
+        Some(value) => match value {
+            Json::Object(members) => {
+                let mut i: usize = 0;
+                while i < members.len() {
+                    let (name, v) = &members[i];
+                    let mut vs = VersionStats {
+                        version: owned(name.as_str().as_bytes()),
+                        known: false,
+                        downloads: 0,
+                        size_known: false,
+                        size: 0,
+                    };
+                    match count(v, "downloads") {
+                        Some(n) => {
+                            vs.known = true;
+                            vs.downloads = n;
+                        }
+                        None => {}
+                    }
+                    match count(v, "size") {
+                        Some(n) => {
+                            vs.size_known = true;
+                            vs.size = n;
+                        }
+                        None => {}
+                    }
+                    s.versions.push(vs);
+                    i += 1;
+                }
+            }
+            _ => {}
+        },
+        None => {}
+    }
+    s
+}
+
 #[unconfined]
-fn gather(root: &str, catalog: &[u8]) -> Vec<Mod> {
+fn gather(root: &str, catalog: &[u8], stats: &Option<Json>) -> Vec<Mod> {
     let modules_dir = join(root, "modules");
     let names = subdirs(modules_dir.as_str());
     let catalogue = read(catalog);
@@ -226,6 +364,18 @@ fn gather(root: &str, catalog: &[u8]) -> Vec<Mod> {
             None => {}
         }
 
+        let mut module_stats = no_stats();
+        match stats {
+            Some(tree) => match tree.get("modules") {
+                Some(all) => match all.get(name.as_str()) {
+                    Some(entry) => module_stats = stats_for(entry),
+                    None => {}
+                },
+                None => {}
+            },
+            None => {}
+        }
+
         mods.push(Mod {
             name: owned(name.as_bytes()),
             description: description,
@@ -238,6 +388,7 @@ fn gather(root: &str, catalog: &[u8]) -> Vec<Mod> {
             homepage: homepage,
             versions: versions,
             tags: tags,
+            stats: module_stats,
         });
         i += 1;
     }
@@ -314,7 +465,21 @@ fn main() -> io::Result<ExitCode> {
     let templates = join(site_dir.as_str(), "templates");
     let catalog = read_file(join(site_dir.as_str(), "catalog.json").as_str());
 
-    let mods = gather(root.as_str(), catalog.as_slice());
+    // Download stats, if the collector has run. Missing is fine: every module
+    // then renders with "no download data yet" and sorts by name.
+    let stats_file = read_file(join(join(root.as_str(), "stats").as_str(), "latest.json").as_str());
+    let stats = read(stats_file.as_slice());
+    let mut stats_as_of: Vec<u8> = Vec::new();
+    let mut own_cutoff: Vec<u8> = Vec::new();
+    match stats {
+        Some(ref tree) => {
+            stats_as_of = date(tree, "generated_at");
+            own_cutoff = member(tree, "own_traffic_cutoff");
+        }
+        None => {}
+    }
+
+    let mods = gather(root.as_str(), catalog.as_slice(), &stats);
     if mods.len() == 0 {
         io::stdout().write_all(b"error: no modules found under <registry root>/modules\n")?;
         return Ok(ExitCode::FAILURE);
@@ -373,13 +538,31 @@ fn main() -> io::Result<ExitCode> {
         io::stdout().write_all(b"error: site/templates/index.html is missing\n")?;
         return Ok(ExitCode::FAILURE);
     }
-    let page = replace(
-        replace(index_template.as_slice(), "<!--MODULES-->".as_bytes(), index_rows(&mods).as_slice())
-            .as_slice(),
-        "<!--GENERATED-->".as_bytes(),
-        stamp.as_slice(),
-    );
-    write_file(join(out.as_str(), "index.html").as_str(), page.as_slice());
+    let note = stats_note(stats_as_of.as_slice(), own_cutoff.as_slice());
+    // The default order at /, and the other two pre-rendered at their own
+    // paths, so the sort control is plain links and needs no script.
+    let sort_root = join(out.as_str(), "sort");
+    let orders: [(usize, &str); 3] = [(SORT_DOWNLOADS, ""), (SORT_UPDATED, "updated"), (SORT_NAME, "name")];
+    let mut o: usize = 0;
+    while o < orders.len() {
+        let (key, slug) = orders[o];
+        let mut page = owned(index_template.as_slice());
+        page = replace(page.as_slice(), "<!--SORT-->".as_bytes(), sort_nav(key).as_slice());
+        page = replace(page.as_slice(), "<!--STATS_NOTE-->".as_bytes(), note.as_slice());
+        page = replace(page.as_slice(), "<!--MODULES-->".as_bytes(), index_rows_by(&mods, key).as_slice());
+        page = replace(page.as_slice(), "<!--GENERATED-->".as_bytes(), stamp.as_slice());
+        if slug.len() == 0 {
+            write_file(join(out.as_str(), "index.html").as_str(), page.as_slice());
+        } else {
+            let dir = join(sort_root.as_str(), slug);
+            match fs::create_dir_all(dir.as_str()) {
+                Ok(_) => {}
+                Err(_) => {}
+            }
+            write_file(join(dir.as_str(), "index.html").as_str(), page.as_slice());
+        }
+        o += 1;
+    }
 
     // --- the add page ------------------------------------------------------
     let add_dir = join(out.as_str(), "add");
@@ -415,6 +598,7 @@ fn main() -> io::Result<ExitCode> {
         page = replace(page.as_slice(), "<!--CAVEATS-->".as_bytes(), caveats_box(m).as_slice());
         page = replace(page.as_slice(), "<!--VERSION_ROWS-->".as_bytes(), version_rows(m).as_slice());
         page = replace(page.as_slice(), "<!--FACTS-->".as_bytes(), facts(m).as_slice());
+        page = replace(page.as_slice(), "<!--STATS-->".as_bytes(), stats_block(m, own_cutoff.as_slice()).as_slice());
         page = replace(page.as_slice(), "<!--GENERATED-->".as_bytes(), stamp.as_slice());
         write_file(join(dir.as_str(), "index.html").as_str(), page.as_slice());
 
@@ -440,7 +624,10 @@ fn main() -> io::Result<ExitCode> {
     let copied = copy_registry(root.as_str(), out.as_str());
 
     io::stdout().write_all(log.as_slice())?;
-    io::stdout().write_all(b"  wrote index.html and add/index.html\n")?;
+    io::stdout().write_all(b"  wrote index.html, sort/updated/, sort/name/ and add/index.html\n")?;
+    if stats_file.len() == 0 {
+        io::stdout().write_all(b"  no stats/latest.json: every module shows no download data\n")?;
+    }
     io::stdout().write_all(b"  copied ")?;
     io::stdout().write_all(site_render::decimal(copied).as_slice())?;
     io::stdout().write_all(b" registry files, so this output serves as the registry too\n")?;

@@ -1,0 +1,40 @@
+{
+  "modules": {
+    "rattle_crypto": {
+      "description": "SHA-256, HMAC-SHA256, base64 in both alphabets, and a constant-time compare. Rattle's std has none of these: hmac appears nowhere upstream and SHA-256 exists only as compiler intrinsics.",
+      "tags": [
+        "crypto",
+        "hashing",
+        "encoding"
+      ],
+      "proof": "#![total]",
+      "licence": "MIT",
+      "repo": "papaonlegs/rattle-crypto",
+      "tests": "44 published vectors",
+      "deps": [
+        "std"
+      ]
+    },
+    "coilson": {
+      "description": "JSON from RFC 8259, read into a tree and written back. Strict: validated UTF-8, surrogate pairs handled, lone surrogates and a BOM refused. Numbers keep their exact digit string.",
+      "tags": [
+        "json",
+        "parsing",
+        "serialisation"
+      ],
+      "proof": "#![total]",
+      "licence": "Apache-2.0",
+      "repo": "iluebbe/coilson",
+      "tests": "JSONTestSuite, differential vs Python json and serde_json",
+      "deps": [
+        "std"
+      ],
+      "mirror": true,
+      "mirror_pin": "v0.1.2 (21ad7073eb4210c91eb3564391a5488dfbb6db36)"
+    },
+    "brand_new": {
+      "description": "Not released yet.",
+      "repo": "papaonlegs/brand-new"
+    }
+  }
+}

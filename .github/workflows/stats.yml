@@ -1,0 +1,101 @@
+name: stats
+
+# Once a day, record every module's download count and repository facts, and
+# commit the snapshot to stats/ on main. The site reads stats/latest.json when
+# it is generated; deploying stays manual (tools/deploy.sh), because deploying
+# needs credentials this repository's workflows deliberately do not have.
+#
+# What it can do, and why that is enough:
+#   * GITHUB_TOKEN only, no other secret. Read access to public repositories'
+#     releases is all collect.py needs; `contents: write` is only for the push.
+#   * Never runs on pull requests (and never pull_request_target), so code from
+#     a fork never runs with that write permission.
+#   * The commit may touch nothing outside stats/: the step before it fails
+#     the job if anything else changed, so a bug in the collector cannot edit
+#     the registry data it sits next to.
+#   * Pushes made with GITHUB_TOKEN do not trigger other workflows, so the daily
+#     commit does not start a CI run (and CI does not fetch the artifacts again).
+#   * collect.py reads release metadata through the API and never downloads an
+#     artifact, so measuring the counts does not move them.
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    # Forks get the workflow file too; only the registry itself should commit.
+    if: github.repository == 'papaonlegs/rattle-registry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+
+      # The CI integrity job keeps verified artifacts in the Actions cache, and
+      # GitHub evicts an entry nobody has read for seven days; after that, CI
+      # would download every artifact again. Reading it once a day from main
+      # keeps it. Best effort: a miss here changes nothing.
+      - name: Keep the CI artifact cache warm
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .artifact-cache
+          key: artifacts-${{ hashFiles('modules/*/*/source.json') }}
+          restore-keys: artifacts-
+
+      - name: Collect
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          status=0
+          python3 tools/stats/collect.py --root . || status=$?
+          echo "COLLECT_STATUS=$status" >> "$GITHUB_ENV"
+          # 2 means GitHub's digest disagrees with a recorded integrity: still
+          # commit the counts, then fail the run below so someone looks.
+          [ "$status" = 0 ] || [ "$status" = 2 ]
+
+      - name: Only stats/ changed
+        run: |
+          set -eu
+          rm -rf .artifact-cache
+          other=$(git status --porcelain --untracked-files=all | grep -v ' stats/' || true)
+          if [ -n "$other" ]; then
+            echo "refusing to commit: files outside stats/ changed:"
+            echo "$other"
+            exit 1
+          fi
+
+      - name: Commit the snapshot
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats/
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -q -m "stats: daily snapshot $(date -u +%Y-%m-%d)"
+          # Another push may have landed since checkout; history.jsonl is
+          # append-only, so a rebase applies cleanly unless someone edited it.
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase -q origin main
+          done
+          exit 1
+
+      - name: Fail if a digest disagreed
+        if: env.COLLECT_STATUS == '2'
+        run: |
+          echo "GitHub's sha256 for a release asset disagrees with the integrity this"
+          echo "registry records: the asset was replaced after it was published."
+          echo "See the Collect step for which one. CI's integrity job will fail too."
+          exit 1

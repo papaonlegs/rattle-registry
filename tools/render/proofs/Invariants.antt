@@ -3,9 +3,10 @@ mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from native.List use length
 from Rattle.site_render.crate.given {𝓁} use
-    decimal-given, escape-given, facts-given, index_rows-given, matches_at-given,
+    decimal-given, escape-given, facts-given, index_rows_by-given, matches_at-given,
     meta_description-given, put-given, replace-given, same-given, tag_links-given,
-    tag_list-given, version_rows-given
+    tag_list-given, version_rows-given, less-given, rank-given, order-given,
+    version_at-given, sparkline-given
 
 abbrev pub put : put-given
 put = record {
@@ -49,10 +50,44 @@ tag_links = record {
   loop-i-measure = λ now. length now.args.m.tags - now.i;
 }
 
-abbrev pub index_rows : index_rows-given
-index_rows = record {
+abbrev pub index_rows_by : index_rows_by-given
+index_rows_by = record {
+  loop-k = λ now. now.k ≤ length now.seq;
+  loop-k-measure = λ now. length now.seq - now.k;
+}
+
+abbrev pub less : less-given
+less = record {
+  loop-i = λ now. (now.i ≤ length now.args.a.now) × (now.i ≤ length now.args.b.now);
+  loop-i-measure = λ now. length now.args.a - now.i;
+}
+
+abbrev pub rank : rank-given
+rank = record {
+  loop-j = λ now. (now.j ≤ length now.args.mods.now) × (now.n ≤ now.j);
+  loop-j-measure = λ now. length now.args.mods - now.j;
+}
+
+abbrev pub order : order-given
+order = record {
+  loop-r = λ now. now.r ≤ length now.args.mods.now;
+  loop-r-measure = λ now. length now.args.mods - now.r;
   loop-i = λ now. now.i ≤ length now.args.mods.now;
   loop-i-measure = λ now. length now.args.mods - now.i;
+}
+
+abbrev pub version_at : version_at-given
+version_at = record {
+  loop-i = λ now. now.i ≤ length now.args.s.now.versions;
+  loop-i-measure = λ now. length now.args.s.versions - now.i;
+}
+
+abbrev pub sparkline : sparkline-given
+sparkline = record {
+  loop-i = λ now. (now.i ≤ length now.args.days.now) × (now.sum ≤ 2000000000) × (now.known ≤ 1000000000);
+  loop-i-measure = λ now. length now.args.days - now.i;
+  loop-d = λ now. now.d ≤ length now.args.days.now;
+  loop-d-measure = λ now. length now.args.days - now.d;
 }
 
 abbrev pub version_rows : version_rows-given

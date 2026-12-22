@@ -3,13 +3,19 @@
 The site and the registry are the same thing: `tools/site` writes the HTML
 *and* copies `bazel_registry.json` and the whole `modules/` tree into the output,
 so one origin serves `--registry=https://rattle.onle.gs` and a page for a human
-at the same address.
+at the same address. It also writes the front page twice more, in the other two
+orders, at `/sort/updated/` and `/sort/name/`.
 
 ## Build
 
 ```sh
 bazel run //tools/site:site -- "$PWD" public
 ```
+
+Pull first: a workflow commits a fresh `stats/` snapshot to `main` every day,
+and the download counts and the default order on the site are whatever
+`stats/latest.json` says when this runs. The live site does not update itself;
+it shows the counts from the last deploy.
 
 Every module, version, integrity string and download link on the site is read
 out of `modules/`. Nothing is retyped, so the site cannot drift from the registry

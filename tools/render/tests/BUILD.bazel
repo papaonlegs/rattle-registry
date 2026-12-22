@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+# Self-checking cases for the stats half of //tools/render: ordering with
+# missing and partial stats, and what each page says when data is absent.
+#   bazel run //tools/render/tests:cases
+# exits non-zero on any failure.
+rattle_binary(
+    name = "cases",
+    deps = [
+        "@rattle//library/std",
+        "//tools/render:site_render",
+    ],
+)

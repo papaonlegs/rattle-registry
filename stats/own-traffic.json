@@ -1,0 +1,28 @@
+{
+  "cutoff": "2026-12-23",
+  "runs_counted": 32,
+  "method": "CI runs of ci.yml created before the cutoff that started, times the source.json entries at each run's head commit. CI only: the maintainers' own builds and test fetches are not included.",
+  "fetches": {
+    "coilregex@0.1.0": 18,
+    "coilson@0.1.2": 24,
+    "curdle@0.1.0": 24,
+    "exo_http_rt@0.1.0": 18,
+    "rattle_args@0.1.0": 3,
+    "rattle_crypto@0.1.0": 32,
+    "rattle_crypto@0.2.0": 31,
+    "rattle_crypto@0.3.0": 31,
+    "rattle_gzip@0.1.0": 29,
+    "rattle_http@0.1.0": 18,
+    "rattle_journal@0.1.0": 22,
+    "rattle_journal@0.2.0": 15,
+    "rattle_mcp@0.1.0": 18,
+    "rattle_mcp@0.2.0": 11,
+    "rattle_process@0.1.0": 4,
+    "rattle_sqlite@0.1.0": 7,
+    "rattle_store@0.1.0": 17,
+    "rattle_tar@0.1.0": 30,
+    "rattle_tar@0.2.0": 28,
+    "rattle_time@0.1.0": 18,
+    "rattle_toml@0.1.0": 12
+  }
+}

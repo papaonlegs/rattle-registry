@@ -191,6 +191,47 @@ immutable; to fix a bad release, publish a new version and add the old one to
 `yanked_versions` in `metadata.json`. Consumers pin integrity hashes, so editing a
 version in place breaks their builds rather than fixing anything.
 
+## Download stats
+
+The site orders modules by downloads and shows each module's counts. A
+"download" is GitHub's `download_count` for the release asset a version's
+`source.json` names, which is what Bazel fetches after reading the metadata
+here. For a **mirrored** module that asset is on this repository's `mirror-*`
+releases, so its count is downloads *from our mirror only*, never upstream's.
+
+* `tools/stats/collect.py` (standard-library Python, so a hosted runner can run
+  it) asks the GitHub API about every asset and every first-party repository,
+  appends a line to `stats/history.jsonl` and rewrites `stats/latest.json`. It
+  reads metadata only and never downloads an artifact, so measuring the counts
+  does not move them. It also compares GitHub's own sha256 of each asset with
+  the recorded integrity, and exits 2 if one disagrees.
+* `.github/workflows/stats.yml` runs it daily with `GITHUB_TOKEN` alone and
+  commits `stats/` to `main`; it refuses to commit if anything outside
+  `stats/` changed.
+* `tools/site` reads `stats/latest.json` when it generates the pages. A missing
+  file, a module missing from it, or a null value renders as "no download data
+  yet" and sorts last — never as a zero. Deploying stays manual, so the live
+  site shows the snapshot from the last deploy.
+* The 30-day figure is the count now minus the count at the last snapshot at
+  least 30 days old. An asset younger than 30 days counts whole. Where the
+  history does not reach back far enough it is shown as a lower bound (`40+`).
+
+**Our own traffic.** Until this change, CI's integrity job downloaded every
+artifact on every push and pull request, and the maintainers' own builds and
+tests fetched them too; in the registry's first days that is nearly all of the
+count. `stats/own-traffic.json` records how many of each artifact's downloads
+were CI runs (measured from the Actions history by `tools/stats/own_ci.py`),
+and the pages say that counts before its cutoff include our own fetches. CI now
+keeps verified artifacts in the Actions cache keyed on their integrity, and
+checks GitHub's digest instead of downloading again.
+
+```bash
+python3 tools/stats/collect.py --dry-run        # print what it would write
+python3 -m unittest discover -s tools/stats     # tests, against recorded API responses
+bazel run //tools/render/tests:cases            # ordering and rendering with missing stats
+tools/render/tests/site_partial_stats.sh bazel-bin/tools/site/site
+```
+
 ## Layout
 
 Standard Bazel registry layout, so any Bazel-compatible tool can read it:
@@ -203,7 +244,7 @@ modules/<name>/<version>/source.json       # url + integrity + strip_prefix
 ```
 
 Everything else is tooling and is not part of the registry data: `tools/`,
-`site/` (including `site/catalog.json`, the descriptions and tags the web pages
+`stats/` (download counts, written daily by a workflow), `site/` (including `site/catalog.json`, the descriptions and tags the web pages
 are generated from), `third_party/`, the root `MODULE.bazel` and `.bazelrc`. A consumer fetches only
 the paths above.
 

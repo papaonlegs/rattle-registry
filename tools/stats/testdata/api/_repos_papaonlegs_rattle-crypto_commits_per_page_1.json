@@ -1,0 +1,28 @@
+[
+  {
+    "sha": "838e2b8e6ea3cc63ecf84fd4f74b338d42a90578",
+    "node_id": "C_kwDOWbzSedoAKDgzOGUyYjhlNmVhM2NjNjNlY2Y4NGZkNGY3NGIzMzhkNDJhOTA1Nzg",
+    "commit": {
+      "message": "Say plainly that #![total] subsumes #![never_panics]\n\nThe reference defines #[total] as \"it doesn't panic, and it ends\", so the two\nmarks are one guarantee and not two that add up. The README implied otherwise.\nnever_panics stays as explicit documentation of intent, and because it is the\nnarrower claim a reader is most likely to be looking for.",
+      "tree": {
+        "sha": "0970b5b4814b50264c9da192382528cb3509f9c4",
+        "url": "https://api.github.com/repos/papaonlegs/rattle-crypto/git/trees/0970b5b4814b50264c9da192382528cb3509f9c4"
+      },
+      "url": "https://api.github.com/repos/papaonlegs/rattle-crypto/git/commits/838e2b8e6ea3cc63ecf84fd4f74b338d42a90578",
+      "comment_count": 0,
+      "committer": {
+        "date": "2026-12-21T16:14:48Z"
+      }
+    },
+    "url": "https://api.github.com/repos/papaonlegs/rattle-crypto/commits/838e2b8e6ea3cc63ecf84fd4f74b338d42a90578",
+    "html_url": "https://github.com/papaonlegs/rattle-crypto/commit/838e2b8e6ea3cc63ecf84fd4f74b338d42a90578",
+    "comments_url": "https://api.github.com/repos/papaonlegs/rattle-crypto/commits/838e2b8e6ea3cc63ecf84fd4f74b338d42a90578/comments",
+    "parents": [
+      {
+        "sha": "c25ceda8274a7958fe786cd6ae400fa6d0027c18",
+        "url": "https://api.github.com/repos/papaonlegs/rattle-crypto/commits/c25ceda8274a7958fe786cd6ae400fa6d0027c18",
+        "html_url": "https://github.com/papaonlegs/rattle-crypto/commit/c25ceda8274a7958fe786cd6ae400fa6d0027c18"
+      }
+    ]
+  }
+]
