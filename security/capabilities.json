@@ -26,6 +26,15 @@
       "io"
     ]
   },
+  "ratjson": {
+    "0.1.0": [
+      "dialect",
+      "unsafe",
+      "fs",
+      "env",
+      "io"
+    ]
+  },
   "rattle_args": {
     "0.1.0": [
       "pure"

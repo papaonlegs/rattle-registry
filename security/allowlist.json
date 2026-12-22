@@ -322,6 +322,102 @@
       "version": "0.1.0",
       "finding": "hatch-proved-false:tool/BUILD.bazel",
       "reason": "tool/ is process_tool, the binary tests/ drive differentially against CPython; it is not part of the library a consumer depends on (//:rattle_process), whose proofs are checked."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "build-local-path:MODULE.bazel",
+      "reason": "local_path_override for the rattle toolchain (path ../rattle/rattle). Bazel ignores overrides in non-root modules, so it has no effect on a consumer; Rattle publishes no versioned toolchain, so every module must point at a checkout this way."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "build-dep-external:rules_rust",
+      "reason": "bazel_dep(rules_rust, 0.74.0) in MODULE.bazel: a BCR module, the same version Rattle's own MODULE.bazel depends on. Checked on 2026-12-22 as the sandbox user, from clean consumers with and without ratjson (a plain Rattle consumer, and one with its own rust.toolchain 1.86.0 and a rust_binary): bazel mod graph resolves rules_rust@0.74.0 either way and the only new node is ratjson@0.1.0. Used by bindings/rust (rust_library over libratjson.so)."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "build-dep-external:rules_shell",
+      "reason": "bazel_dep(rules_shell, 0.8.0) in MODULE.bazel: a BCR module, loaded only by bindings/c/BUILD.bazel for sh_test. Checked on 2026-12-22 as the sandbox user, from clean consumers with and without ratjson (a plain Rattle consumer, and one with its own rust.toolchain 1.86.0 and a rust_binary): rules_shell@0.8.0 is already in a Rattle consumer's graph at that version, and the only new node is ratjson@0.1.0."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "build-extension-use:MODULE.bazel",
+      "reason": "use_extension(@rules_rust//rust:extensions.bzl, rust) with rust.toolchain repeating Rattle's nightly 2026-08-15 settings (sha256-pinned static.rust-lang.org URLs, x86_64 and aarch64). rules_rust reads toolchain tags only from the root module. Checked on 2026-12-22 as the sandbox user, from clean consumers with and without ratjson (a plain Rattle consumer, and one with its own rust.toolchain 1.86.0 and a rust_binary): the rust extension generates the same repositories either way, and external/ differs only by ratjson+ itself; no nightly compiler is downloaded."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "build-register-toolchains:MODULE.bazel",
+      "reason": "register_toolchains(\"@rust_toolchains//:all\") registers the rust extension's hub, which rules_rust already registers. Checked on 2026-12-22 as the sandbox user, from clean consumers with and without ratjson (a plain Rattle consumer, and one with its own rust.toolchain 1.86.0 and a rust_binary): --toolchain_resolution_debug selects the same Rust toolchain for Rattle's antt and for the consumer's own rust_binary with and without ratjson."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "bazelrc-flag:@rules_rust//rust/toolchain/channel:.bazelrc",
+      "reason": ".bazelrc sets --@rules_rust//rust/toolchain/channel=nightly, as Rattle's own .bazelrc does, for building this repository on its own. A dependency's .bazelrc has no effect on a consumer's build."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "build-sh:bindings/c/BUILD.bazel",
+      "reason": "sh_test c_smoke_test runs bindings/c/load_test.sh, three lines (read): exec \"$1\" \"$(realpath \"$2\")\", i.e. the C smoke_test binary with the path of libratjson.so. A test only, never run by building @ratjson//crates/json_core:json_core."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "build-cc-deps:crates/json_ffi/BUILD.bazel",
+      "reason": "cc_deps = [] on rattle_library json_ffi: an empty list, so no C code is linked into the crate; the C ABI .so is assembled with rules_cc's cc_binary and Rattle's rattle_exports/rattle_join from the crate's own exports."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "hatch-proved-false:crates/json_ffi/BUILD.bazel",
+      "reason": "json_ffi is proved = False: the extern \"C\" export layer over json_core that becomes libratjson.so (Rattle requires proved = False for extern \"C\" fn and rattle_join, as upstream's README says). Not a dependency of json_core, the proved library. Disclosed in catalog caveats."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "hatch-ffi:crates/json_ffi/src/lib.rt",
+      "reason": "20 #[unsafe(no_mangle)] pub extern \"C\" fn ratjson_* exports (read): each turns raw pointers into slices, calls json_core and writes results through out-pointers; the C ABI of libratjson.so. Unproved, disclosed in catalog caveats."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "hatch-ffi:bindings/rust/src/lib.rs",
+      "reason": "bindings/rust declares extern \"C\" dlopen/dlsym/dlerror/dlclose and calls the ratjson_* exports of libratjson.so through function pointers (read). A Rust-dialect binding built only by rules_rust targets under bindings/rust, not part of json_core. Disclosed in catalog caveats."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "cap-unsafe",
+      "reason": "unsafe raw-pointer code in crates/json_ffi/src/lib.rt (the C ABI layer) and bindings/rust/src/lib.rs (dlopen binding). json_core has none. Disclosed in catalog caveats."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "cap-dialect",
+      "reason": "Only bindings/rust/{src,tests,examples}/*.rs, a rules_rust/Cargo crate that wraps libratjson.so; no Rattle crate uses the Rust dialect. Disclosed in catalog caveats."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "cap-fs",
+      "reason": "crates/json_cli/src/main.rt reads the input file named on the command line (std::fs::read, File::open); bindings/rust/examples/bench.rs reads a benchmark file. json_core imports no std IO. Disclosed in catalog caveats."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "cap-env",
+      "reason": "crates/json_cli/src/main.rt reads its arguments (std::env::args); bindings/rust/src/lib.rs reads RATJSON_LIB and current_exe to find libratjson.so. json_core does neither. Disclosed in catalog caveats."
+    },
+    {
+      "module": "ratjson",
+      "version": "0.1.0",
+      "finding": "cap-io",
+      "reason": "crates/json_cli/src/main.rt: stdin/stdout and the exit code of the CLI; bindings/rust's tests and bench. json_core imports no std IO. Disclosed in catalog caveats."
     }
   ]
 }

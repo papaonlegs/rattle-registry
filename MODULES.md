@@ -18,3 +18,4 @@ The modules this registry serves. Each has a page at
 | [`curdle`](https://github.com/oddurs/curdle) | 0.1.0 | verified HTTP/1.1 + TLS 1.3 client, `#![never_panics]` — **mirrored** |
 | [`exo_http_rt`](https://github.com/bigthonk/exograph/tree/main/rattle/rt/crates/exo_http) | 0.1.0 | verified HTTP/1.1 server transport (RFC 9112 parser, responses, keep-alive) — parse/response/policy `#[total]` — **mirrored**, standalone repack of a monorepo folder |
 | [`coilregex`](https://github.com/iluebbe/coilregex) | 0.1.0 | verified byte regex engine, POSIX leftmost-longest, `#![total]` — **mirrored**, upstream publishes no release asset |
+| [`ratjson`](https://github.com/ay27/ratjson) | 0.1.0 | RFC 8259 JSON parser, JSON Pointer, JSONPath, diff, formatter; core `#![total(derives)]`; C ABI and bindings unproved — **mirrored**; 0.1.0 is what upstream's MODULE.bazel declares for its v0.4.0 tag |

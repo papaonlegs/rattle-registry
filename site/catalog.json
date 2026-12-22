@@ -287,6 +287,23 @@
         "libc"
       ],
       "caveats": "x86-64 Linux with glibc 2.34+. The core (//core) is #![total]; the shell (//:rattle_process) is not total: it is proved partial code that does process and pipe IO through unsafe extern \"C\" calls to glibc's posix_spawn, waitpid and kill, whose contracts are axioms, so programs using it link libc (cc_deps = []). waitpid/kill failures carry no errno."
+    },
+    "ratjson": {
+      "description": "RFC 8259 JSON parser and validator with a flat tape, RFC 6901 JSON Pointer and JSONPath queries, structural diff and a formatter, in a proved core crate (json_core); plus a CLI, a C ABI shared library and Rust and Python bindings over it.",
+      "tags": [
+        "json",
+        "parsing"
+      ],
+      "proof": "#![total(derives)]",
+      "licence": "MIT",
+      "repo": "ay27/ratjson",
+      "tests": "64 #[test] functions; C smoke test; Rust and Python binding tests",
+      "deps": [
+        "std"
+      ],
+      "mirror": true,
+      "mirror_pin": "a1a0bd4abfdd9470d612730196d4e254369560d7 (tag v0.4.0, also upstream main HEAD; its MODULE.bazel declares 0.1.0)",
+      "caveats": "Version: upstream tags v0.3.0 and v0.4.0 and its README call this v0.4.0, but MODULE.bazel at both tags declares 0.1.0, and this registry records only what MODULE.bazel declares; so this entry is 0.1.0 holding the v0.4.0 source. The library to depend on is @ratjson//crates/json_core:json_core, whose crate mark is #![total(derives)] with #[total] functions; it does no IO. The archive also carries crates/json_ffi, a proved = False C ABI layer with unsafe raw-pointer code and extern \"C\" exports (libratjson.so), crates/json_cli (a CLI doing file and stdin/stdout IO and reading arguments), bindings/rust (Rust dialect, dlopen of libratjson.so, reads the RATJSON_LIB environment variable) and bindings/c (a C smoke test run by sh_test). Its MODULE.bazel depends on rules_cc 0.2.18, rules_rust 0.74.0, rules_shell 0.8.0 and platforms 1.1.0 and repeats Rattle's nightly rust.toolchain settings and register_toolchains(\"@rust_toolchains//:all\"); see the PR for the consumer-impact check. x86-64 Linux only."
     }
   }
 }
