@@ -57,11 +57,17 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-BASE = os.environ.get("DROPLET_CHECK_BASE", "/root/registry-check")
-OUTPUT_BASES = os.environ.get("DROPLET_CHECK_OUTPUT_BASES", "/root/.cache/bazel")
-DISK_CACHE = "/root/.cache/bazel-disk"
-TOOLCHAIN = "/root/rattle-src/rattle"
-JOBS = "4"
+# Everything lives under the home of the user this runs as: /root on the
+# original droplet (so the paths there are unchanged), or an unprivileged
+# user's home on a host that also does other work.
+HOME = os.path.expanduser("~")
+BASE = os.environ.get("DROPLET_CHECK_BASE", os.path.join(HOME, "registry-check"))
+OUTPUT_BASES = os.environ.get("DROPLET_CHECK_OUTPUT_BASES", os.path.join(HOME, ".cache", "bazel"))
+DISK_CACHE = os.path.join(HOME, ".cache", "bazel-disk")
+TOOLCHAIN = os.path.join(HOME, "rattle-src", "rattle")
+# At most 4, and never more than the host has cores, so a small host is not
+# swamped (the original droplet has 16 and keeps 4).
+JOBS = str(max(1, min(4, os.cpu_count() or 1)))
 UA = "rattle-registry-droplet-check/1"
 MAX_ARTIFACT = 64 << 20
 MAX_ARTIFACTS = 400

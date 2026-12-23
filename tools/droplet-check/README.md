@@ -178,6 +178,32 @@ journalctl --user -u rattle-droplet-check.service -n 50
 
 See the header of [`install.sh`](install.sh) for the token it needs.
 
+## Running the check on another host
+
+By default the remote half runs as `root@ubuntu-c-16-nyc1` over `tailscale
+ssh`, with everything under `/root`. `remote.py` keeps its files under the
+home of whichever user it runs as (`~/registry-check`, `~/.cache/bazel`,
+`~/.cache/bazel-disk`, and the toolchain at `~/rattle-src/rattle`), and uses
+as many Bazel jobs as the host has cores, at most 4. So it can also run as an
+unprivileged user on a machine that does other work, which is the safer choice
+there. Set, in a drop-in for the service
+(`~/.config/systemd/user/rattle-droplet-check.service.d/host.conf`, which
+`install.sh` leaves alone):
+
+```
+[Service]
+Environment=DROPLET_CHECK_HOST=registrycheck@localhost
+Environment=DROPLET_CHECK_REMOTE_BASE=/home/registrycheck/registry-check
+Environment="DROPLET_CHECK_SSH=ssh -i ~/.ssh/registrycheck_ed25519 -o BatchMode=yes -o UserKnownHostsFile=~/.ssh/known_hosts.registrycheck"
+```
+
+`DROPLET_CHECK_SSH` replaces `tailscale ssh`, which cannot reach the machine it
+runs on. The command is called as `<DROPLET_CHECK_SSH> -- <host> <command>`.
+
+Either way, only one check runs at a time: the local side takes a lock and
+exits if another run holds it, and the remote side runs under a `flock` on
+`<base>/lock`.
+
 ## Making it a required check
 
 It is not one. To require it on `main` (the status must then exist on every PR

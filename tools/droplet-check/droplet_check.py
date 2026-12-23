@@ -43,6 +43,7 @@ import io
 import json
 import os
 import re
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -54,7 +55,12 @@ OWNER = "papaonlegs"
 CONTEXT = "rattle-validate (droplet)"
 MARKER = "<!-- rattle-validate (droplet) -->"
 HOST = os.environ.get("DROPLET_CHECK_HOST", "root@ubuntu-c-16-nyc1")
-REMOTE_BASE = "/root/registry-check"
+# Where remote.py keeps its files on the host: <home of the remote user>/registry-check.
+REMOTE_BASE = os.environ.get("DROPLET_CHECK_REMOTE_BASE", "/root/registry-check")
+# The transport. Unset: `tailscale ssh HOST -- CMD`. Set (e.g. to
+# "ssh -i ~/.ssh/key -o BatchMode=yes", for a host that is this machine, which
+# tailscale ssh cannot reach): that command, then HOST and CMD.
+SSH = os.environ.get("DROPLET_CHECK_SSH", "")
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_DIR = os.path.expanduser("~/.local/share/rattle-registry")
 DB_PATH = os.path.join(STATE_DIR, "droplet-check.db")
@@ -962,7 +968,11 @@ class Droplet:
         self.host = host
 
     def ssh(self, cmd, data=None, timeout=120):
-        return subprocess.run(["tailscale", "ssh", self.host, "--", cmd], input=data,
+        if SSH:
+            argv = [os.path.expanduser(a) for a in shlex.split(SSH)] + ["--", self.host, cmd]
+        else:
+            argv = ["tailscale", "ssh", self.host, "--", cmd]
+        return subprocess.run(argv, input=data,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
 
     def reachable(self):

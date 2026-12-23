@@ -777,5 +777,39 @@ class Remote(unittest.TestCase):
         self.assertEqual(remote.scrub("/r/run/data/modules/x: from 100.64.1.2", "/r/run/data"), "modules/x: from <address>")
 
 
+class Host(unittest.TestCase):
+    """Where the check runs: the transport and the remote paths."""
+
+    def argv(self, ssh):
+        seen = []
+        real = subprocess.run
+        old = dc.SSH
+        try:
+            dc.SSH = ssh
+            dc.subprocess.run = lambda argv, **kw: seen.append(argv) or subprocess.CompletedProcess(argv, 0, b"", b"")
+            dc.Droplet("u@h").ssh("echo hi")
+        finally:
+            dc.subprocess.run = real
+            dc.SSH = old
+        return seen[0]
+
+    def test_tailscale_by_default(self):
+        self.assertEqual(self.argv(""), ["tailscale", "ssh", "u@h", "--", "echo hi"])
+
+    def test_ssh_command_when_set(self):
+        a = self.argv("ssh -i ~/.ssh/k -o BatchMode=yes")
+        self.assertEqual(a[0], "ssh")
+        self.assertEqual(a[2], os.path.expanduser("~/.ssh/k"))
+        # Options end before the host, so the host can never be read as one,
+        # and the command is one argument.
+        self.assertEqual(a[-3:], ["--", "u@h", "echo hi"])
+
+    def test_remote_paths_follow_home(self):
+        home = os.path.expanduser("~")
+        self.assertEqual(remote.TOOLCHAIN, os.path.join(home, "rattle-src", "rattle"))
+        self.assertEqual(remote.DISK_CACHE, os.path.join(home, ".cache", "bazel-disk"))
+        self.assertTrue(1 <= int(remote.JOBS) <= 4)
+
+
 if __name__ == "__main__":
     unittest.main()
