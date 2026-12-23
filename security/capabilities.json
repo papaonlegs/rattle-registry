@@ -187,6 +187,12 @@
       "pure"
     ]
   },
+  "rattle_addons_libs": {
+    "0.0.0-20261221": [
+      "dialect",
+      "env"
+    ]
+  },
   "rattle_amm": {
     "0.0.0-20261218": [
       "dialect",

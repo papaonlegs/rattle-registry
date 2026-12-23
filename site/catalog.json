@@ -1832,6 +1832,27 @@
       "mirror_pin": "c983ab50133e7afd34761c18469929d1b9310820 (upstream main: the merge of jpg/roarproof#7, which declares roarproof 0.1.0; no upstream tag or release yet, and the author asked for a commit on main to be listed)",
       "author_approval": "https://github.com/jpg/roarproof/issues/5#issuecomment-7968603737",
       "caveats": "Research software by its author's own account: Rattle is a research preview for x86-64 Linux, and the README says not to use it in production. The library @roarproof//:roarproof is plain Rattle and does no IO, but its crate root declares no proof mark (neither #![total] nor #![never_panics]): its contracts prove what each function returns, and by the README only new, len, is_empty and contains are also proved to finish. unsafe in the library: src/serial.rt's block writers use unchecked SIMD slice loads and stores inside functions with contracts, and src/kernels.rt has an AVX-512 asm fn (and_count_v4) that runs only in the manual roarproof.avx512 target; //:roarproof runs its Rattle reference instead. Its MODULE.bazel depends on rules_cc 0.2.18 and rules_shell 0.8.0 (both at Rattle's own versions) and keeps a local_path_override for rattle that Bazel ignores in a dependency; rules_rust, rules_go, gazelle, their toolchains, CRoaring and the benchmark data sets are dev dependencies, which a consumer never resolves or fetches. Build @roarproof//:roarproof rather than @roarproof//...: from a consumer the benchmark packages under experiments/bench fail to load, because their dev-only rules are not visible to a dependency. The archive also carries upstream's benchmark and profiling programs under experiments/ (Rust-dialect Rattle binaries and a rules_rust harness that read files and argv, C and Go harnesses), roaring-rs 0.12.0 vendored under experiments/roaring-rs with its own MIT and Apache-2.0 licence files, example programs that print to stdout, and infra/ scripts for the author's AWS dev box; none is part of the library target."
+    },
+    "rattle_addons_libs": {
+      "description": "Five Rust-dialect libraries: base64 (standard and URL-safe, strict decoding) with hex, a command-line argument parser, a JSON value tree with a strict RFC 8259 parser and printer, SHA-256 with CRC-32 and Adler-32, and SemVer 2.0.0 versions with Cargo-style requirements.",
+      "tags": [
+        "encoding",
+        "parsing",
+        "hashing",
+        "cli"
+      ],
+      "licence": "Apache-2.0",
+      "repo": "AxelKrantz/RattleAddons",
+      "tests": "63 #[test] functions (rattle_test per crate); upstream ran them only with cargo test",
+      "deps": [
+        "std"
+      ],
+      "mirror": true,
+      "mirror_pin": "439c415740d6a6b63761865c11bf54ccde25e9ce (libs/ of upstream main HEAD, standalone repack; upstream declares no version; MODULE.bazel patched only to declare 0.0.0-20261221, and the repository-root LICENSE and NOTICE added, see MIRROR.patch)",
+      "mirror_patch": {
+        "0.0.0-20261221": "A repack of the libs/ folder only. MODULE.bazel declares version 0.0.0-20261221, which upstream's does not, with a comment saying this registry assigned it. Upstream's repository-root LICENSE and NOTICE are added unchanged, since the folder has neither, and MIRROR.patch is added. Every other file is upstream's, unchanged."
+      },
+      "caveats": "0.0.0-20261221 is a version this registry assigned from the pinned commit's committer date (2026-12-21, UTC), not an upstream release: upstream declares no version, and the mirror's MODULE.bazel differs from upstream's only by that version and a comment saying so (MIRROR.patch). The archive holds only the libs/ folder of upstream's repository (which also has editor tooling, a linter, a language server and a doc generator, not mirrored), plus the repository-root LICENSE and NOTICE. Its five library crates are @rattle_addons_libs//args, //base64, //hash, //json and //semver; every crate is Rust dialect (src/lib.rs), so Rattle proves them free of undefined behaviour only, with no contracts, and it declares no proof mark. By its author's account they were tested only with cargo and never compiled by Rattle; this registry built all five with proofs on from a clean consumer on 2026-12-22. args' parse_env reads the program's arguments (std::env); nothing else does IO. args panics, which aborts the program, if an option is declared twice or a value is asked for by a name that was not declared, and parse_env does so on an argument that is not UTF-8. semver refuses the * and x wildcards that Cargo accepts. json compares numbers by their text, so 1 and 1.0 are not equal. The crate names are short (args, base64, hash, json, semver) and may clash with other crates of the same name in one program. Each crate also has a Cargo.toml for building with stock Rust, which Bazel ignores."
     }
   }
 }
