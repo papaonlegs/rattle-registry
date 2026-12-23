@@ -170,6 +170,15 @@
       "io"
     ]
   },
+  "ratjson": {
+    "0.1.0": [
+      "dialect",
+      "unsafe",
+      "fs",
+      "env",
+      "io"
+    ]
+  },
   "rattle-bridge": {
     "0.0.0-20261221": [
       "pure"

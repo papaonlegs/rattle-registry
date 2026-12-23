@@ -1832,6 +1832,23 @@
       "mirror_pin": "c983ab50133e7afd34761c18469929d1b9310820 (upstream main: the merge of jpg/roarproof#7, which declares roarproof 0.1.0; no upstream tag or release yet, and the author asked for a commit on main to be listed)",
       "author_approval": "https://github.com/jpg/roarproof/issues/5#issuecomment-7968603737",
       "caveats": "Research software by its author's own account: Rattle is a research preview for x86-64 Linux, and the README says not to use it in production. The library @roarproof//:roarproof is plain Rattle and does no IO, but its crate root declares no proof mark (neither #![total] nor #![never_panics]): its contracts prove what each function returns, and by the README only new, len, is_empty and contains are also proved to finish. unsafe in the library: src/serial.rt's block writers use unchecked SIMD slice loads and stores inside functions with contracts, and src/kernels.rt has an AVX-512 asm fn (and_count_v4) that runs only in the manual roarproof.avx512 target; //:roarproof runs its Rattle reference instead. Its MODULE.bazel depends on rules_cc 0.2.18 and rules_shell 0.8.0 (both at Rattle's own versions) and keeps a local_path_override for rattle that Bazel ignores in a dependency; rules_rust, rules_go, gazelle, their toolchains, CRoaring and the benchmark data sets are dev dependencies, which a consumer never resolves or fetches. Build @roarproof//:roarproof rather than @roarproof//...: from a consumer the benchmark packages under experiments/bench fail to load, because their dev-only rules are not visible to a dependency. The archive also carries upstream's benchmark and profiling programs under experiments/ (Rust-dialect Rattle binaries and a rules_rust harness that read files and argv, C and Go harnesses), roaring-rs 0.12.0 vendored under experiments/roaring-rs with its own MIT and Apache-2.0 licence files, example programs that print to stdout, and infra/ scripts for the author's AWS dev box; none is part of the library target."
+    },
+    "ratjson": {
+      "description": "RFC 8259 JSON parser and validator with a flat tape, RFC 6901 JSON Pointer and JSONPath queries, structural diff and a formatter, in a core crate (json_core) proved never to panic and always to end; plus a CLI, a C ABI shared library and Rust and Python bindings over it.",
+      "tags": [
+        "json",
+        "parsing"
+      ],
+      "proof": "#![total(derives)]",
+      "licence": "MIT",
+      "repo": "ay27/ratjson",
+      "tests": "64 #[test] functions; C smoke test; Rust and Python binding tests",
+      "deps": [
+        "std"
+      ],
+      "mirror": true,
+      "mirror_pin": "a1a0bd4abfdd9470d612730196d4e254369560d7 (tag v0.4.0, also upstream main HEAD; its MODULE.bazel declares 0.1.0)",
+      "caveats": "Version: upstream tags v0.3.0 and v0.4.0 and its README call this v0.4.0, but MODULE.bazel at both tags declares 0.1.0, and this registry records only what MODULE.bazel declares; so this entry is 0.1.0 holding the v0.4.0 source. The library to depend on is @ratjson//crates/json_core:json_core, whose crate mark is #![total(derives)] with #[total] functions; it does no IO. Parsing, validation, compact formatting and integer decoding are proved against specifications. JSON Pointer, JSONPath, diff and pretty printing are proved total, not correct (for JSONPath also that its results are in bounds), and float rounding is tested. diff compares numbers outside i64 and u64, or an integer with a decimal, as f64, so it can miss a difference: 18446744073709551616 and 18446744073709551617 count as equal. The archive also carries crates/json_ffi, a proved = False C ABI layer with unsafe raw-pointer code and extern \"C\" exports (libratjson.so), crates/json_cli (a CLI in the Rust dialect doing file and stdin/stdout IO and reading arguments), bindings/rust (Rust dialect, dlopen of libratjson.so, reads the RATJSON_LIB environment variable), bindings/python (ctypes with an optional C extension, loads libratjson.so and reads RATJSON_LIB too) and bindings/c (a C smoke test run by sh_test). Its MODULE.bazel depends on rules_cc 0.2.18, rules_rust 0.74.0, rules_shell 0.8.0 and platforms 1.1.0 and repeats Rattle's nightly rust.toolchain settings and register_toolchains(\"@rust_toolchains//:all\"); see the PR for the consumer-impact check. x86-64 Linux only."
     }
   }
 }
