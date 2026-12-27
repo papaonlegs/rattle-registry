@@ -494,6 +494,13 @@
       "pure"
     ]
   },
+  "rattle_mqtt": {
+    "0.1.1": [
+      "dialect",
+      "net",
+      "io"
+    ]
+  },
   "rattle_network": {
     "0.0.0-20261222": [
       "dialect",

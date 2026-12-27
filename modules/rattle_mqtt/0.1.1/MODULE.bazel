@@ -1,0 +1,38 @@
+"""rattle-mqtt: a pure-Rattle MQTT 3.1.1 client library, as a Bazel module."""
+
+# The Bazel module is named `rattle_mqtt`, following the naming convention of
+# the community Rattle registries; the Rattle crate it offers is `mqtt`,
+# used from a consumer as `@rattle_mqtt//library/mqtt:mqtt`.
+module(
+    name = "rattle_mqtt",
+    version = "0.1.1",
+)
+
+# The Rattle toolchain (github.com/anthropics/rattle) is in no registry, so
+# this names no version. Overrides only count in the ROOT module, so every
+# consumer must resolve Rattle itself. In your MODULE.bazel, beside
+# `bazel_dep(name = "rattle_mqtt", version = "0.1.1")`:
+#
+#     bazel_dep(name = "rattle")
+#     local_path_override(
+#         module_name = "rattle",
+#         path = "/path/to/rattle/rattle",
+#     )
+#
+# The path is the `rattle/` folder of a checkout of
+# https://github.com/anthropics/rattle at the pinned commit below (a
+# git_override of that commit with strip_prefix = "rattle" also works, if you
+# point the toolchain at a bootstrapped compiler). Its `build/rattle` compiler
+# must exist: run the checkout's ./bootstrap.sh (takes hours), or place a
+# pre-bootstrapped build there.
+bazel_dep(name = "rattle")
+
+# This repository's own build resolves the toolchain from a local checkout at
+# the pinned commit; scripts/fetch-toolchain.sh inserts a machine-local
+# override between the markers below (never committed).
+#
+# --- toolchain override (managed by scripts/fetch-toolchain.sh) ---
+# --- end toolchain override ---
+#
+# Pinned toolchain commit (Rattle "Initial release"):
+#   3237c1496bb7566637d2bacf51c67d8c984d4e56
