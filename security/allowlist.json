@@ -2562,6 +2562,168 @@
       "reason": "cc_deps = [\":rest_curl\"] on //:discord and //:discord_test: a rules_cc cc_library compiling ffi/rest_curl.c (-std=c11 -Wall -Wextra) and linking the system libcurl with linkopts -lcurl. Read: 607 lines of C that call only libcurl (curl_easy_*, curl_slist_*) and libc malloc/calloc/realloc/free/memcpy/memcmp/memset/strlen; no system, exec, getenv, file or socket calls of its own. It is compiled when a program links the crate, not when the library is built. It needs libcurl 7.85+ development headers on the build machine. Disclosed in catalog caveats."
     },
     {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "blob:src/all/crypto_aead.rt",
+      "reason": "Hex test vectors (ciphertexts) inside the #[cfg(test)] module, from line 892; nothing of them is in a build of the library."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "blob:src/all/crypto_bigint.rt",
+      "reason": "Lines 723 and 727: long numbers in hex, expected values in the #[cfg(test)] module from line 697."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "blob:src/all/crypto_rsa.rt",
+      "reason": "Lines 327-330: an RSA public key and signatures in hex, test data in the #[cfg(test)] module from line 307."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "blob:src/all/mls_wire.rt",
+      "reason": "Lines 1546-1549: MLS messages in hex, test vectors in the #[cfg(test)] module from line 1534."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "blob:src/all/x509.rt",
+      "reason": "Lines 934-937: public keys, signatures and certificates in hex, test data in the #[cfg(test)] module from line 910."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "build-local-path:MODULE.bazel",
+      "reason": "local_path_override for the rattle toolchain (path ../rattle/rattle). Bazel ignores overrides in non-root modules, so it has no effect on a consumer; Rattle publishes no versioned toolchain, so every module must point at a checkout this way."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "cap-dialect",
+      "reason": "src/all.rt opens with #![dialect(Rust)]: every public module of the library (src/all/*.rt) is Rust dialect. Disclosed in catalog caveats."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "cap-io",
+      "reason": "The library does IO as its purpose: TCP and UDP sockets (std::net) for REST, the Gateway and voice, and reading two system files. Disclosed in catalog caveats."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "cap-net",
+      "reason": "std::net: src/all/http.rt, tls.rt, websocket.rt carry HTTPS and the Gateway to Discord's API, voice_udp.rt the voice packets. Its purpose. A plain http:// base URL is accepted only for loopback (validate_base_url in src/all/rest.rt). Disclosed in catalog caveats."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "cap-fs",
+      "reason": "The library only reads: the system CA bundle (src/all/x509.rt, three fixed paths) and /dev/urandom (src/all/voice_crypto.rt). codegen/src/main.rt, a code generator outside the library, reads a specification and writes generated source files. Disclosed in catalog caveats."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "cap-os",
+      "reason": "std::os::linux::getrandom in src/all/http.rt, tls.rt and websocket.rt: random bytes for keys and masks."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "cap-env",
+      "reason": "No std::env in the library (src/). The example bots read their token from the environment, and codegen/src/main.rt reads its arguments and BUILD_WORKSPACE_DIRECTORY. Disclosed in catalog caveats."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "new-cap-fs",
+      "reason": "New since 0.1.0: the library's own TLS reads the system CA bundle and voice reads /dev/urandom, where 0.1.0 left both to libcurl. See cap-fs. Disclosed in catalog caveats."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "new-cap-os",
+      "reason": "New since 0.1.0: getrandom for the library's own TLS and WebSocket. See cap-os."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "new-cap-env",
+      "reason": "New since 0.1.0: the example bots and the code generator are new in the archive; the library reads no environment variable. See cap-env."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "file-large:src/all/typed_generated.rt",
+      "reason": "1.2 MB of generated source, one type and method per Discord REST operation, written by codegen/ from Discord's OpenAPI specification."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:BUILD.bazel",
+      "reason": "proved = False on rattle_library //:discord, the library itself, and on rattle_test //:discord_test. A build of @discord_rt//:discord type-checks and compiles but proves nothing, not even memory safety. Disclosed in catalog caveats."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:codegen/BUILD.bazel",
+      "reason": "proved = False on the code generator's library, binary and test. Not part of the library."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:examples/ping/BUILD.bazel",
+      "reason": "proved = False on the example binary ping. Not part of the library."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:examples/quickstart/BUILD.bazel",
+      "reason": "proved = False on the example binary quickstart. Not part of the library."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:examples/slash/BUILD.bazel",
+      "reason": "proved = False on the example binary slash. Not part of the library."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:examples/voice/BUILD.bazel",
+      "reason": "proved = False on the example binary voice. Not part of the library."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "minified:codegen/src/all/generators.rt",
+      "reason": "Long lines are templates of Rust source held in string constants (lines 7, 1787, 1788), which the generator writes out. Read as text, not packed code."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "minified:src/all.rt",
+      "reason": "Lines 117 and 188: long `pub use` lists of the public names."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "minified:src/all/enums_generated.rt",
+      "reason": "Generated match arms listing event and value names on one line."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "minified:src/all/gateway_events.rt",
+      "reason": "Line 4: one long `use` list."
+    },
+    {
+      "module": "discord_rt",
+      "version": "0.3.0",
+      "finding": "minified:src/all/x509.rt",
+      "reason": "Lines 936-938: hex test certificates in the #[cfg(test)] module."
+    },
+    {
       "module": "rattle_toposort",
       "version": "0.0.0-20261220",
       "finding": "provenance-differs:MODULE.bazel",

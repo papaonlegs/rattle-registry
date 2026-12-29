@@ -126,6 +126,14 @@
       "unsafe",
       "net",
       "io"
+    ],
+    "0.3.0": [
+      "dialect",
+      "fs",
+      "net",
+      "env",
+      "os",
+      "io"
     ]
   },
   "exo_http_rt": {
