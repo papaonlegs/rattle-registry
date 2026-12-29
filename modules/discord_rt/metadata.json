@@ -1,6 +1,11 @@
 {
     "homepage": "https://github.com/ry8h/discord.rt",
-    "maintainers": [],
+    "maintainers": [
+        {
+            "github": "ry8h",
+            "github_user_id": 191934465
+        }
+    ],
     "repository": [],
     "yanked_versions": {},
     "versions": [
