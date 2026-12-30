@@ -2659,6 +2659,39 @@
         "std"
       ],
       "caveats": "The built-in database is IANA release 2026f: when a place changes its clocks, only a new version of this library or a TZif file you load has it. The data is in the release's rearguard form, so the daylight flag can differ from other copies: in Europe/Dublin, summer is the daylight time. Proved: what the lookups and conversions do with a zone's data. Not proved: that the data is right about a place, that the built-in tables match IANA's files (compared once for this listing: all 597 zones agree with that release in its rearguard form), or that the specifications of the calendar and file format match their standards. Running out of memory still ends the program. Requires x86-64 Linux with AVX2."
+    },
+    "rattle_async": {
+      "description": "An async runtime: single-thread, work-stealing and thread-per-core executors, TCP, UDP and Unix sockets, DNS, timers, channels and a deterministic simulator. rattle_async_core holds the traits and proved state transitions without any IO.",
+      "tags": [
+        "async",
+        "network",
+        "concurrency"
+      ],
+      "licence": "Apache-2.0",
+      "repo": "danieljohnmorris/rattle-async",
+      "tests": "65 #[test] functions",
+      "deps": [
+        "std"
+      ],
+      "author_approval": "https://github.com/danieljohnmorris/rattle-async/issues/1#issuecomment-8218789553",
+      "caveats": "The uring crate (//crates/uring:rattle_async_uring) does not build with the compiler the registry checks with: std has no io_uring_setup, io_uring_enter, mmap_fd or munmap_raw. Nothing else depends on it. Checked on x86-64 Linux only: the README also names aarch64-linux and arm64-macos, and the epoll reactor always uses the 12-byte event of x86-64, where 64-bit ARM Linux has 16 bytes. The registry built the other targets with their proofs and ran no runtime tests (bazel finds no test targets). The proofs cover the state transitions, not the runtime as a whole: much of it is #[partial] or #[unconfined]. The reactor and the network code call Linux through std::os::linux, partly in unsafe blocks: the site shows os and unsafe for it and no net, though it opens sockets. DNS reads /etc/hosts and /etc/resolv.conf, and asks 1.1.1.1 and 8.8.8.8 if that names no server."
+    },
+    "rattle_tls13": {
+      "description": "TLS 1.3 client and server written in Rattle, with X.509 chain checks and the hybrid X25519MLKEM768 key exchange. The author says it has not had an independent human cryptographic audit.",
+      "tags": [
+        "tls",
+        "crypto",
+        "network"
+      ],
+      "licence": "Apache-2.0",
+      "repo": "danieljohnmorris/rattle-tls",
+      "tests": "60 #[test] functions",
+      "deps": [
+        "std",
+        "rattle_async"
+      ],
+      "author_approval": "https://github.com/danieljohnmorris/rattle-async/issues/1#issuecomment-8218789553",
+      "caveats": "The author says it has had no independent human cryptographic audit. Constant-time execution is not proved; the author's check of the compiled code is for ARM64, not for x86-64. Certificate checks have no revocation (no OCSP or CRL), no general name constraints and no policy processing, and an unrecognised critical extension is not always rejected. Proofs cover the author's verification kernels, not the whole library: much of it is #[partial]. The blocking client looks names up itself: from /etc/resolv.conf, with 1.1.1.1 and 8.8.8.8 if that names no server, and not from /etc/hosts. The registry built every target with its proofs on x86-64 Linux, the only platform it checked, and ran no runtime tests (bazel finds no test targets)."
     }
   }
 }

@@ -1,0 +1,7 @@
+module(
+    name = "rattle_tls13",
+    version = "0.5.11",
+)
+
+bazel_dep(name = "rattle")
+bazel_dep(name = "rattle_async", version = "0.8.10")

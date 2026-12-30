@@ -1,0 +1,15 @@
+# Copyright 2026 Daniel Morris
+# SPDX-License-Identifier: Apache-2.0
+
+module(
+    name = "rattle_async",
+    version = "0.8.10",
+)
+
+bazel_dep(name = "rattle")
+
+# Point to your local checkout of anthropics/rattle (or xymoxy/rattle) `rattle/` directory.
+local_path_override(
+    module_name = "rattle",
+    path = "../rattle/rattle",
+)

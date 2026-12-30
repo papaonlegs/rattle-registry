@@ -317,6 +317,14 @@
       "pure"
     ]
   },
+  "rattle_async": {
+    "0.8.10": [
+      "unsafe",
+      "fs",
+      "os",
+      "io"
+    ]
+  },
   "rattle_base32": {
     "0.0.0-20261218": [
       "dialect",
@@ -1007,6 +1015,16 @@
       "dialect",
       "unsafe",
       "fs",
+      "io"
+    ]
+  },
+  "rattle_tls13": {
+    "0.5.11": [
+      "unsafe",
+      "fs",
+      "net",
+      "env",
+      "os",
       "io"
     ]
   },
