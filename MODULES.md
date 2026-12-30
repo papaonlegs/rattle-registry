@@ -147,3 +147,5 @@ The modules this registry serves. Each has a page at
 | [`rattle_framework_websocket`](https://github.com/jtrefry/rattle-framework-websocket) | 0.3.0 | WebSocket server with typed messages and limits — Rust dialect, `#![never_panics]` |
 | [`rattle_compression`](https://github.com/alexvresearch/rattle-compression) | 0.1.0 | gzip, zlib, DEFLATE, Snappy, LZ4 and Zstandard, both directions — plain Rattle, `#![total]` |
 | [`rattle_timezones`](https://github.com/alexvresearch/rattle-timezones) | 0.1.1 | UTC to local clocks and back, IANA 2026f built in — plain Rattle, `#![total]` |
+| [`rattle_async`](https://github.com/danieljohnmorris/rattle-async) | 0.8.10 | async runtime: executors, TCP, UDP and Unix sockets, DNS, timers, channels, a simulator — plain Rattle, state transitions proved; the `uring` crate doesn't build yet |
+| [`rattle_tls13`](https://github.com/danieljohnmorris/rattle-tls) | 0.5.11 | TLS 1.3 client and server with X.509 checks and `X25519MLKEM768`, on `rattle_async_core` — plain Rattle, no independent audit |

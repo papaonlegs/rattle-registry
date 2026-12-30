@@ -6994,6 +6994,126 @@
       "version": "0.1.1",
       "finding": "minified:src/data.rt",
       "reason": "src/data.rt has 215 lines over 1,000 bytes, each one byte string in static FILES that holds the TZif data of a time zone; there is no code on them. Compared on a throwaway box with IANA release 2026f (rearguard form, zic -b fat) run through the author's tools/embed.py: all 597 zones have the same offsets, abbreviations, daylight flags, change times and rule, and 596 are byte for byte the same."
+    },
+    {
+      "module": "rattle_async",
+      "version": "0.8.10",
+      "finding": "build-local-path:MODULE.bazel",
+      "reason": "The usual local_path_override for rattle (path ../rattle/rattle), so the author can build against a checkout. Bazel ignores overrides in a dependency, so a consumer never sees it."
+    },
+    {
+      "module": "rattle_async",
+      "version": "0.8.10",
+      "finding": "cap-fs",
+      "reason": "The fs crate reads, writes and removes the files the caller names (std::fs on a blocking pool) and removes a Unix socket's file; the dns crate reads /etc/hosts and /etc/resolv.conf. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_async",
+      "version": "0.8.10",
+      "finding": "cap-io",
+      "reason": "std::io's error types, and functions marked #[unconfined] that do the runtime's IO. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_async",
+      "version": "0.8.10",
+      "finding": "cap-os",
+      "reason": "std::os::linux in the reactor, net, fs and uring crates: epoll, poll, eventfd, pipes, sockets (TCP, UDP, Unix), random bytes, the clock and, in the uring crate that does not build, io_uring. This is how the runtime reaches the network. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_async",
+      "version": "0.8.10",
+      "finding": "cap-unsafe",
+      "reason": "unsafe blocks around the std::os::linux calls above that need it, closing file descriptors and mapping memory among them. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_async",
+      "version": "0.8.10",
+      "finding": "minified:crates/sync/src/lib.rt",
+      "reason": "One long line: a single #[test] function of the semaphore, written on one line. Read: plain test code."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "blob:tests/fixtures/signatures.txt",
+      "reason": "Signature test vectors in hex (name, algorithm, valid or invalid, key, message, signature), read by the signature test. Text, nothing that runs."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "blob:tests/test_wycheproof_kats.rt",
+      "reason": "Known-answer tests with their keys, messages and expected outputs as hex strings. Read: test code and data."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "build-not-plain:crates/mlkem/BUILD.bazel",
+      "reason": "The only expression is a choice between two labels for a sibling crate, \"//crates/...\" if package_name() else \"@rattle_tls_...\", so the same file works when the crate is its own module. Read: a rattle_library rule and nothing else."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "build-not-plain:crates/sig/BUILD.bazel",
+      "reason": "The only expression is a choice between two labels for a sibling crate, \"//crates/...\" if package_name() else \"@rattle_tls_...\", so the same file works when the crate is its own module. Read: a rattle_library rule and nothing else."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "build-not-plain:crates/x509/BUILD.bazel",
+      "reason": "The only expression is a choice between two labels for a sibling crate, \"//crates/...\" if package_name() else \"@rattle_tls_...\", so the same file works when the crate is its own module. Read: a rattle_library rule and nothing else."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "cap-env",
+      "reason": "The example programs and some tests read their command-line arguments with std::env::args. The library crates read no environment variable."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "cap-fs",
+      "reason": "x509 reads the system's root certificate bundle from four fixed paths, the record crate reads the certificate and key files the caller names, and the blocking client reads /etc/resolv.conf. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "cap-io",
+      "reason": "std::io's types and functions marked #[unconfined] that do IO."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "cap-net",
+      "reason": "std::net's TcpStream in the blocking client (crates/tls/src/sync.rt). A TLS library's purpose."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "cap-os",
+      "reason": "std::os::linux: getrandom for each handshake's randomness, and sockets, poll and eventfd2 in the blocking client, also for its own DNS lookups. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "cap-unsafe",
+      "reason": "Four unsafe blocks in crates/tls/src/sync.rt, each closing a file descriptor the code opened."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "minified:crates/crypto/proofs/Sha256.antt",
+      "reason": "Long one-line terms in an AnTT specification or proof. Read: proof text, checked by Rattle and not run."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "minified:crates/p256/proofs/Lib.antt",
+      "reason": "Long one-line terms in an AnTT specification or proof. Read: proof text, checked by Rattle and not run."
+    },
+    {
+      "module": "rattle_tls13",
+      "version": "0.5.11",
+      "finding": "minified:crates/p256/specs/Lib.antt",
+      "reason": "Long one-line terms in an AnTT specification or proof. Read: proof text, checked by Rattle and not run."
     }
   ]
 }
