@@ -128,7 +128,7 @@ The modules this registry serves. Each has a page at
 | [`rattle_framework_gzip`](https://github.com/jtrefry/rattle-framework-gzip) | 0.3.0 | gzip and DEFLATE in both directions, levels 0 to 9, output limit, message streams — Rust dialect, `#![never_panics]` |
 | [`rattle_framework_html`](https://github.com/jtrefry/rattle-framework-html) | 0.3.0 | HTML that is escaped while it is built, with safe links — Rust dialect, `#![never_panics]` |
 | [`rattle_framework_json`](https://github.com/jtrefry/rattle-framework-json) | 0.3.0 | JSON into your own types and back with `#[derive]`, errors with their place, JSON Schema — Rust dialect, `#![never_panics]` |
-| [`rattle_query`](https://github.com/alexvresearch/rattle-query) | 0.1.0 | SQL on in-memory tables with parameters, joins, grouping and subqueries — plain Rattle, `#![total]` |
+| [`rattle_query`](https://github.com/alexvresearch/rattle-query) | 0.1.0, 0.4.0 | SQL on in-memory tables with parameters, joins, grouping and subqueries; recursive queries, window functions, decimals and dates in 0.4.0 — plain Rattle, `#![total]` |
 | [`rattle_sparse_matrices`](https://github.com/alexvresearch/rattle-sparse-matrices) | 0.1.1 | sparse matrices, direct and iterative solvers and least squares — plain Rattle, `#![total]` |
 | [`rattle_statistics`](https://github.com/alexvresearch/rattle-statistics) | 0.1.0 | sample summaries, distributions, hypothesis tests, confidence intervals and random samples — plain Rattle, `#![total]` |
 | [`rattle_framework_http`](https://github.com/jtrefry/rattle-framework-http) | 0.3.0 | HTTP/1.1 parsing, writing and a small client, with limits and cookies; no TLS — Rust dialect, `#![never_panics]` |
@@ -145,5 +145,5 @@ The modules this registry serves. Each has a page at
 | [`rattle_framework_typescript`](https://github.com/jtrefry/rattle-framework-typescript) | 0.3.0 | TypeScript client made from your routes and types — Rust dialect, `#![never_panics]` |
 | [`rattle_framework_upload`](https://github.com/jtrefry/rattle-framework-upload) | 0.3.0 | multipart file uploads with limits — Rust dialect, `#![never_panics]` |
 | [`rattle_framework_websocket`](https://github.com/jtrefry/rattle-framework-websocket) | 0.3.0 | WebSocket server with typed messages and limits — Rust dialect, `#![never_panics]` |
-| [`rattle_compression`](https://github.com/alexvresearch/rattle-compression) | 0.1.0 | gzip, zlib, DEFLATE, Snappy, LZ4 and Zstandard, both directions — plain Rattle, `#![total]` |
-| [`rattle_timezones`](https://github.com/alexvresearch/rattle-timezones) | 0.1.1 | UTC to local clocks and back, IANA 2026f built in — plain Rattle, `#![total]` |
+| [`rattle_compression`](https://github.com/alexvresearch/rattle-compression) | 0.1.0, 0.3.0 | gzip, zlib, DEFLATE, Snappy, LZ4 and Zstandard, both directions — plain Rattle, `#![total]`; 0.3.0 adds a Brotli reader and dictionaries |
+| [`rattle_timezones`](https://github.com/alexvresearch/rattle-timezones) | 0.1.1, 0.2.0 | UTC to local clocks and back, IANA 2026f built in — plain Rattle, `#![total]` |

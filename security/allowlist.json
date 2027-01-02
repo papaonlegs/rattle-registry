@@ -7966,6 +7966,48 @@
       "version": "0.7.0",
       "finding": "minified:exports/proofs/Making.antt",
       "reason": "exports/proofs/Making.antt line 261 is one proof term of 1,020 bytes, the same case written once for each of a row of variants."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "build-local-path:tests/consumer/MODULE.bazel",
+      "reason": "tests/consumer is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "claim-root-mark:tests/consumer/src/lib.rt",
+      "reason": "tests/consumer/src/lib.rt is the crate of a small test project that depends on the library; it isn't part of the library and has no #![total] mark. The library's crates keep theirs."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "minified:compression_zstd/proofs/Fse.antt",
+      "reason": "compression_zstd/proofs/Fse.antt line 6 is one `use` list of proof goal names, 1,008 bytes, the same line as in 0.1.0."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "minified:tests/parquet_nested.rt",
+      "reason": "tests/parquet_nested.rt lines 257, 279 and 294 (up to 1,413 bytes) are raw strings of the values a test expects: nested lists of integers, city names and null."
+    },
+    {
+      "module": "rattle_query",
+      "version": "0.4.0",
+      "finding": "minified:tests/statistics.rt",
+      "reason": "tests/statistics.rt lines 34, 35 and 37 build the columns of a test table from lists of numbers, up to 1,103 bytes a line."
+    },
+    {
+      "module": "rattle_timezones",
+      "version": "0.2.0",
+      "finding": "minified:proofs/Switches.antt",
+      "reason": "proofs/Switches.antt lines 185 and 247 (3,621 and 3,393 bytes) are each one proof term that lists the switches of the years around one date."
+    },
+    {
+      "module": "rattle_timezones",
+      "version": "0.2.0",
+      "finding": "minified:src/data.rt",
+      "reason": "src/data.rt has 215 lines over 1,000 bytes, each one byte string that holds the TZif data of a time zone. The byte strings are the same as in 0.1.1, which was compared with IANA release 2026f (rearguard form, zic -b fat): all 597 zones agreed."
     }
   ]
 }

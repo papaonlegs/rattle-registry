@@ -4,6 +4,7 @@
     "repository": ["github:alexvresearch/rattle-query"],
     "yanked_versions": {},
     "versions": [
-        "0.1.0"
+        "0.1.0",
+        "0.4.0"
     ]
 }

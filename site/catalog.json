@@ -2338,7 +2338,7 @@
       "caveats": "Depend on @rattle_framework_json//:json; the crate is called json. //:json_unproved is the same code built without proofs. Written in the Rust dialect with #![never_panics]: proved memory safe and free of panics on every build; what it computes is tested, not proved. Running out of memory still ends the program. Research preview by its author's own account, without a security audit, not for production. x86-64 Linux only. MODULE.bazel keeps the author's local_path_override, which Bazel ignores in a dependency. The parser refuses more than 128 levels. A number with a fraction or exponent, or too large for i64, is read as f64, and one too large for f64, such as 1e999, is read as infinity, which writing then refuses. u64 and usize values above the i64 range are written rounded (u64::MAX as 18446744073709552000), and cannot be read back into a u64. -0 is read as 0. A Value keeps a repeated key, and get gives the first; the derived types refuse repeated and unknown keys. The derives take structs with named fields, enums of names and enums of structs, without type parameters. Types::check is for tests and covers only the schemas that the library writes. The library does no IO; the examples print to standard output."
     },
     "rattle_query": {
-      "description": "Run SQL SELECT statements on tables in memory with parameters, joins, grouping, subqueries and set operations.",
+      "description": "Run SQL SELECT statements on tables in memory with parameters, joins, grouping, subqueries and set operations, and from 0.3.0 recursive queries, window functions, exact decimals, dates and UTC times.",
       "tags": [
         "database",
         "parsing"
@@ -2350,7 +2350,7 @@
       "deps": [
         "std"
       ],
-      "caveats": "The join contract describes the index lookup. Equivalence to comparing every pair of rows is unproved. ORDER BY with LIMIT sorts all rows. Requires x86-64 Linux with AVX2. A NaN, in a float column or from CAST('nan' AS REAL), compares equal to every number, so WHERE x = 5 also returns the rows where x is NaN."
+      "caveats": "In 0.1.0 the join contract describes the index lookup, equivalence to comparing every pair of rows is unproved, and ORDER BY with LIMIT sorts all rows. 0.4.0 proves that a join gives the same rows as comparing every pair, unless it stops at the limit on pairs. Requires x86-64 Linux with AVX2. In 0.1.0 a NaN, in a float column or from CAST('nan' AS REAL), compares equal to every number, so WHERE x = 5 also returns the rows where x is NaN; in 0.4.0 it is NULL. From 0.3.0 some public types have more cases, so code that matches every one of them needs changes."
     },
     "rattle_sparse_matrices": {
       "description": "Build sparse matrices from triplets or CSR arrays, multiply them, solve linear systems and fit least squares.",
@@ -2645,7 +2645,7 @@
       "caveats": "Depend on @rattle_framework_websocket//:websocket; the crate is called websocket. Written in the Rust dialect with #![never_panics]: proved memory safe and free of panics on every build; what it computes is tested, not proved. Running out of memory still ends the program. Research preview by its author's own account, without a security audit, not for production. x86-64 Linux only. MODULE.bazel keeps the author's local_path_override, which Bazel ignores in a dependency. Server side only, without TLS. 64 KiB for a message and 50 frames a second, 100 at once, unless you change them. A connection on which nothing arrives for 60 seconds is closed unless you change websocket_idle. A handshake that names another site as its Origin is refused; one without Origin passes. Compression is off unless you call compress: leave it off where a message holds both secrets and a stranger's text."
     },
     "rattle_compression": {
-      "description": "GZIP, zlib, raw DEFLATE, Snappy, LZ4 and Zstandard in both directions, with limits on what they unpack, CRC32, CRC32C and Adler-32, and page data from Parquet columns.",
+      "description": "GZIP, zlib, raw DEFLATE, Snappy, LZ4 and Zstandard in both directions, with limits on what they unpack, a Brotli reader (0.3.0), CRC32, CRC32C and Adler-32, and page data from Parquet columns.",
       "tags": [
         "compression",
         "gzip",
@@ -2659,7 +2659,7 @@
       "deps": [
         "std"
       ],
-      "caveats": "Proved: what you encode decodes to the same bytes, and the readers do what the author's specification of each format says, so damaged input gives None and no panic. One exception to the first: snappy::encode returns no bytes for 4 GiB or more; snappy_frames has no such limit. Not proved: that those specifications match the format documents, how small a result gets, speed or memory. For input from others use decode_within and give the largest size you accept. lz4 and zstd files that need a dictionary aren't read, an lz4 input of several frames joined together gives None, and zstd refuses windows above 512 MiB. Running out of memory still ends the program. Requires x86-64 Linux with AVX2."
+      "caveats": "Proved: what you encode decodes to the same bytes, and the readers do what the author's specification of each format says, so damaged input gives None and no panic. One exception to the first: snappy::encode returns no bytes for 4 GiB or more; snappy_frames has no such limit. Not proved: that those specifications match the format documents, how small a result gets, speed or memory. For input from others use decode_within and give the largest size you accept. In 0.1.0 lz4 and zstd files that need a dictionary aren't read; 0.3.0 reads them with zstd::Dictionary and lz4::decode_frame_with, not with the plain readers. lz4::decode_frame and decode_frame_within give None for several frames joined together, and zstd refuses windows above 512 MiB. 0.3.0 also reads Brotli, though some valid streams give None, and it writes Brotli only uncompressed or as one repeated byte. Running out of memory still ends the program. Requires x86-64 Linux with AVX2."
     },
     "rattle_timezones": {
       "description": "Converts between UTC and the clocks of any place, with the IANA time zone database built in: skipped and repeated hours, future daylight saving rules, dates and text.",
@@ -2675,7 +2675,7 @@
       "deps": [
         "std"
       ],
-      "caveats": "The built-in database is IANA release 2026f: when a place changes its clocks, only a new version of this library or a TZif file you load has it. The data is in the release's rearguard form, so the daylight flag can differ from other copies: in Europe/Dublin, summer is the daylight time. Proved: what the lookups and conversions do with a zone's data. Not proved: that the data is right about a place, that the built-in tables match IANA's files (compared once for this listing: all 597 zones agree with that release in its rearguard form), or that the specifications of the calendar and file format match their standards. Running out of memory still ends the program. Requires x86-64 Linux with AVX2."
+      "caveats": "The built-in database is IANA release 2026f: when a place changes its clocks, only a new version of this library or a TZif file you load has it. The data is in the release's rearguard form, so the daylight flag can differ from other copies: in Europe/Dublin, summer is the daylight time. Proved: what the lookups and conversions do with a zone's data. Not proved: that the data is right about a place, that the built-in tables match IANA's files (compared once: all 597 zones of 0.1.1 agree with that release in its rearguard form, and 0.2.0 has the same bytes of data), or that the specifications of the calendar and file format match their standards. Running out of memory still ends the program. Requires x86-64 Linux with AVX2."
     }
   }
 }
