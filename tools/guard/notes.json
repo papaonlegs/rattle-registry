@@ -2,7 +2,7 @@
  "looked": [
   {
    "library": "moult",
-   "version": "0.6.10",
+   "version": "0.6.14",
    "rule_id": "RG065",
    "file": "core/src/secret.rt",
    "severity": "low",
