@@ -2,15 +2,22 @@
 //! from salted hashes, and is forgotten when its minute ends.
 //!
 //! The last entry of `x-forwarded-for` is written by the machine in front of the
-//! server, and behind the hosting the one before it is the caller. A request is
-//! counted twice: under the last entry, widely, and under the two together, narrowly.
+//! server. Behind the hosting the one before it is the caller, and the last one is an
+//! address of the hosting's that may change from request to request. A request is
+//! counted twice: widely under the last entry, and narrowly under the one before it
+//! where that is a public address, else under the last entry again.
 
 use mcp_core::json::decimal;
 
 /// A minute's requests under one last entry.
 pub const WIDE_MINUTE: u32 = 300;
-/// A minute's requests under one pair of the last entry and the one before it.
+/// A minute's requests under one caller: the entry before the last where that is a
+/// public address, else the last one.
 pub const NARROW_MINUTE: u32 = 30;
+/// The mark of a narrow count taken from the entry before the last.
+pub const BY_SECOND: u8 = b's';
+/// The mark of a narrow count taken from the last entry, for want of a public one before it.
+pub const BY_LAST: u8 = b'l';
 pub const PER_SECOND: u32 = 10;
 pub const BYTES_PER_DAY: u64 = 200_000_000;
 /// No more callers than this are remembered under each count in one minute. Past it, a new one waits.
@@ -174,20 +181,15 @@ fn joined(values: &Vec<u32>, from: usize, count: usize, between: &str) -> String
     out
 }
 
-/// What an address is counted as, or `None` for a text that is no address: an IPv4
-/// address as its four numbers, `::ffff:a.b.c.d` as that address, and any other IPv6
-/// address by its first 64 bits, which one machine usually has to itself. How the
-/// hosting writes IPv6 addresses is not measured.
+/// The four numbers of an IPv4 address, `::ffff:a.b.c.d` among them, or the eight
+/// groups of any other IPv6 address, or `None` for a text that is no address.
 #[total]
-pub fn address(text: &str) -> Option<String> {
+fn numbers(text: &str) -> Option<Vec<u32>> {
     if text.len() > 45 {
         return None;
     }
     if !text.contains(":") {
-        return match dotted(text) {
-            Some(four) => Some(joined(&four, 0, 4, ".")),
-            None => None,
-        };
+        return dotted(text);
     }
     let Some(eight) = groups(text) else {
         return None;
@@ -206,28 +208,93 @@ pub fn address(text: &str) -> Option<String> {
                 four.push(*high & 255);
                 four.push(*low >> 8);
                 four.push(*low & 255);
-                return Some(joined(&four, 0, 4, "."));
+                return Some(four);
             }
         }
     }
-    let mut out = String::new();
-    out.push_str("64 of ");
-    out.push_str(joined(&eight, 0, 4, ":").as_str());
-    Some(out)
+    Some(eight)
 }
 
-/// The two texts a request is counted under.
+/// The text that an address's numbers are counted as.
+#[total]
+fn written(found: &Vec<u32>) -> String {
+    if found.len() == 4 {
+        return joined(found, 0, 4, ".");
+    }
+    let mut out = String::new();
+    out.push_str("64 of ");
+    out.push_str(joined(found, 0, 4, ":").as_str());
+    out
+}
+
+/// What an address is counted as, or `None` for a text that is no address: an IPv4
+/// address as its four numbers, `::ffff:a.b.c.d` as that address, and any other IPv6
+/// address by its first 64 bits, which one machine usually has to itself. How the
+/// hosting writes IPv6 addresses is not measured.
+#[total]
+pub fn address(text: &str) -> Option<String> {
+    match numbers(text) {
+        Some(found) => Some(written(&found)),
+        None => None,
+    }
+}
+
+/// Whether the numbers are a public address's: not one kept for private networks, for
+/// one machine or one link, or for many receivers at once.
+#[total]
+fn public(found: &Vec<u32>) -> bool {
+    let (Some(first), Some(second)) = (found.get(0), found.get(1)) else {
+        return false;
+    };
+    let a = *first;
+    let b = *second;
+    if found.len() == 4 {
+        let inside = a == 0
+            || a == 10
+            || a == 127
+            || a >= 224
+            || (a == 100 && b >= 64 && b <= 127)
+            || (a == 169 && b == 254)
+            || (a == 172 && b >= 16 && b <= 31)
+            || (a == 192 && b == 168);
+        return !inside;
+    }
+    // `::` and `::1`.
+    let mut place: usize = 0;
+    let mut only_the_end = true;
+    for value in found.iter() {
+        if (place < 7 && *value != 0) || (place == 7 && *value > 1) {
+            only_the_end = false;
+        }
+        place = place.saturating_add(1);
+    }
+    // fc00::/7, fe80::/10 and ff00::/8.
+    !(only_the_end || (a & 0xfe00) == 0xfc00 || (a & 0xffc0) == 0xfe80 || (a & 0xff00) == 0xff00)
+}
+
+/// What an address is counted as, if it is a public one.
+#[total]
+fn public_address(text: &str) -> Option<String> {
+    match numbers(text) {
+        Some(found) => if public(&found) { Some(written(&found)) } else { None },
+        None => None,
+    }
+}
+
+/// What a request is counted under.
 #[derive(Drop)]
 pub struct Counted {
     /// The last entry of the forwarded line, else the peer.
     pub wide: String,
-    /// That and the entry before it. Where that one is missing or is no address, a
-    /// fixed mark stands for it. Entries further left are never looked at.
+    /// The entry before the last where that is a public address, else the same as `wide`.
+    /// Entries further left are never looked at.
     pub narrow: String,
+    /// `BY_SECOND` or `BY_LAST`: which of the two `narrow` is.
+    pub mark: u8,
 }
 
 /// What a request is counted under. Several forwarded lines, none, an unreadable one
-/// or a last entry that is no address give the peer and the fixed mark.
+/// or a last entry that is no address give the peer under both counts.
 #[total]
 pub fn counted(forwarded: Forwarded<'_>, peer: &str) -> Counted {
     let mut last: Option<&str> = None;
@@ -248,7 +315,7 @@ pub fn counted(forwarded: Forwarded<'_>, peer: &str) -> Counted {
         Some(found) => {
             wide.push_str(found.as_str());
             if let Some(text) = before {
-                second = address(text);
+                second = public_address(text);
             }
         }
         None => match address(peer) {
@@ -257,13 +324,15 @@ pub fn counted(forwarded: Forwarded<'_>, peer: &str) -> Counted {
         },
     }
     let mut narrow = String::new();
-    narrow.push_str(wide.as_str());
-    narrow.push_str(" | ");
+    let mut mark = BY_LAST;
     match second {
-        Some(found) => narrow.push_str(found.as_str()),
-        None => narrow.push_str("-"),
+        Some(found) => {
+            narrow.push_str(found.as_str());
+            mark = BY_SECOND;
+        }
+        None => narrow.push_str(wide.as_str()),
     }
-    Counted { wide: wide, narrow: narrow }
+    Counted { wide: wide, narrow: narrow, mark: mark }
 }
 
 #[derive(Drop)]

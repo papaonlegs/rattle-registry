@@ -75,7 +75,7 @@ fn caller(app: &App, request: &Request, peer: SocketAddr) -> (u64, u64) {
     };
     let address = peer.ip().to_string();
     let texts = counted(forwarded, address.as_str());
-    (number(&app.salt, b'w', texts.wide.as_str()), number(&app.salt, b'n', texts.narrow.as_str()))
+    (number(&app.salt, b'w', texts.wide.as_str()), number(&app.salt, texts.mark, texts.narrow.as_str()))
 }
 
 #[unconfined]

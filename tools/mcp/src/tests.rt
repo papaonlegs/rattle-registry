@@ -5,7 +5,7 @@ use mcp_core::HttpResponse;
 use mcp_core::json::{as_text, decimal};
 
 use crate::data::{Registry, entry, load, proof_run};
-use crate::limits::{Forwarded, Limits, NARROW_MINUTE, PER_SECOND, Verdict, WIDE_MINUTE, address, counted};
+use crate::limits::{BY_LAST, BY_SECOND, Forwarded, Limits, NARROW_MINUTE, PER_SECOND, Verdict, WIDE_MINUTE, address, counted};
 use crate::tools::{MAX_ANSWER, cleaned, server};
 use crate::{Asked, bounded, exchange};
 
@@ -203,7 +203,10 @@ fn numbered(seen: &mut Vec<String>, text: &str) -> u64 {
 fn from(limits: &mut Limits, seen: &mut Vec<String>, now: u64, line: &str) -> Verdict {
     let texts = counted(Forwarded::Line(line), "192.0.2.250");
     let wide = numbered(seen, texts.wide.as_str());
-    let narrow = numbered(seen, texts.narrow.as_str());
+    let mut marked = String::new();
+    marked.push(texts.mark as char);
+    marked.push_str(texts.narrow.as_str());
+    let narrow = numbered(seen, marked.as_str());
     limits.ask(now, wide, narrow)
 }
 
@@ -212,9 +215,9 @@ fn at(n: u32) -> u64 {
     6000 + (n as u64) / 10
 }
 
-/// A different address for each `n`.
+/// A different public address for each `n`.
 fn user(n: u32) -> String {
-    let mut line = String::from("10.0.");
+    let mut line = String::from("11.0.");
     line.push_str(decimal((n / 200) as u64).as_str());
     line.push('.');
     line.push_str(decimal((n % 200) as u64).as_str());
@@ -228,25 +231,53 @@ fn behind(edge: &str, n: u32) -> String {
     line
 }
 
+fn is_counted(line: &str, wide: &str, narrow: &str, mark: u8) -> bool {
+    let texts = counted(Forwarded::Line(line), "192.0.2.250");
+    texts.wide.as_str() == wide && texts.narrow.as_str() == narrow && texts.mark == mark
+}
+
 #[test]
-fn a_request_is_counted_under_the_last_entry_and_under_the_last_two() {
+fn a_request_is_counted_widely_by_the_last_entry_and_narrowly_by_the_one_before_it() {
     // Through the hosting: the caller, then the hosting's own address.
-    let site = counted(Forwarded::Line("203.0.113.5, 198.51.100.1"), "192.0.2.250");
-    assert!(site.wide.as_str() == "198.51.100.1");
-    assert!(site.narrow.as_str() == "198.51.100.1 | 203.0.113.5");
+    assert!(is_counted("203.0.113.5, 198.51.100.1", "198.51.100.1", "203.0.113.5", BY_SECOND));
     // Straight to the server.
-    let direct = counted(Forwarded::Line("203.0.113.5"), "192.0.2.250");
-    assert!(direct.wide.as_str() == "203.0.113.5");
-    assert!(direct.narrow.as_str() == "203.0.113.5 | -");
+    assert!(is_counted("203.0.113.5", "203.0.113.5", "203.0.113.5", BY_LAST));
     // Further left is never looked at.
-    assert!(counted(Forwarded::Line("6.6.6.6, 203.0.113.5, 198.51.100.1"), "p").narrow.as_str() == site.narrow.as_str());
+    assert!(is_counted("6.6.6.6, 203.0.113.5, 198.51.100.1", "198.51.100.1", "203.0.113.5", BY_SECOND));
     // Text that is no address stands for nothing.
-    assert!(counted(Forwarded::Line("for=x, 198.51.100.1"), "p").narrow.as_str() == "198.51.100.1 | -");
+    assert!(is_counted("for=x, 198.51.100.1", "198.51.100.1", "198.51.100.1", BY_LAST));
     for forwarded in [Forwarded::Several, Forwarded::Missing, Forwarded::Line("203.0.113.5, "), Forwarded::Line("x")] {
         let texts = counted(forwarded, "192.0.2.250");
         assert!(texts.wide.as_str() == "192.0.2.250");
-        assert!(texts.narrow.as_str() == "192.0.2.250 | -");
+        assert!(texts.narrow.as_str() == "192.0.2.250");
+        assert!(texts.mark == BY_LAST);
     }
+    assert!(BY_SECOND != BY_LAST);
+}
+
+/// The mark of the narrow count when `first` stands before a last entry.
+fn mark_before_an_edge(first: &str) -> u8 {
+    let mut line = String::from(first);
+    line.push_str(", 198.51.100.1");
+    counted(Forwarded::Line(line.as_str()), "192.0.2.250").mark
+}
+
+#[test]
+fn only_a_public_address_counts_before_the_last_entry() {
+    for inside in ["0.1.2.3", "10.0.0.1", "10.255.255.255", "100.64.0.1", "100.127.0.1", "127.0.0.1", "169.254.1.1",
+                   "172.16.0.1", "172.31.255.1", "192.168.1.1", "224.0.0.1", "240.0.0.1", "255.255.255.255", "::",
+                   "::1", "fc00::1", "fdff::1", "fe80::1", "febf::1", "ff02::1", "::ffff:10.0.0.1",
+                   "::ffff:192.168.0.1"] {
+        assert!(mark_before_an_edge(inside) == BY_LAST);
+    }
+    for outside in ["1.1.1.1", "9.255.255.255", "11.0.0.1", "100.63.0.1", "100.128.0.1", "126.0.0.1", "128.0.0.1",
+                    "169.253.0.1", "169.255.0.1", "172.15.0.1", "172.32.0.1", "192.167.0.1", "192.169.0.1",
+                    "223.255.255.255", "::2", "2001:db8::1", "fbff::1", "fe00::1", "fec0::1", "::ffff:203.0.113.5"] {
+        assert!(mark_before_an_edge(outside) == BY_SECOND);
+    }
+    // An IPv4 address written as IPv6 is that address, and any other IPv6 one its first 64 bits.
+    assert!(is_counted("::ffff:203.0.113.5, 198.51.100.1", "198.51.100.1", "203.0.113.5", BY_SECOND));
+    assert!(is_counted("2001:db8:1:2:3:4:5:6, 198.51.100.1", "198.51.100.1", "64 of 8193:3512:1:2", BY_SECOND));
 }
 
 fn same(a: &str, b: &str) -> bool {
@@ -282,11 +313,55 @@ fn one_address_is_one_text_however_it_is_written() {
 fn two_callers_behind_one_hosting_address_have_a_share_each() {
     let mut limits = Limits::new();
     let mut seen: Vec<String> = Vec::new();
-    for n in 0..NARROW_MINUTE {
-        assert!(from(&mut limits, &mut seen, at(n), "203.0.113.5, 198.51.100.1") == Verdict::Answer);
+    for one in ["203.0.113.5, 198.51.100.1", "203.0.113.6, 198.51.100.1"] {
+        for n in 0..NARROW_MINUTE {
+            assert!(from(&mut limits, &mut seen, at(n), one) == Verdict::Answer);
+        }
+        assert!(from(&mut limits, &mut seen, 6040, one) == Verdict::TooMany);
     }
-    assert!(from(&mut limits, &mut seen, 6040, "203.0.113.5, 198.51.100.1") == Verdict::TooMany);
-    assert!(from(&mut limits, &mut seen, 6040, "203.0.113.6, 198.51.100.1") == Verdict::Answer);
+}
+
+#[test]
+fn one_caller_has_one_share_under_changing_last_entries() {
+    let mut limits = Limits::new();
+    let mut seen: Vec<String> = Vec::new();
+    let lines = ["203.0.113.5, 198.51.100.1", "203.0.113.5, 198.51.100.2", "203.0.113.5, 198.51.100.3",
+                 "203.0.113.5, 198.51.100.4", "203.0.113.5, 198.51.100.5", "203.0.113.5, 198.51.100.6",
+                 "203.0.113.5, 198.51.100.7", "203.0.113.5, 198.51.100.8", "203.0.113.5, 198.51.100.9",
+                 "203.0.113.5, 198.51.100.10"];
+    let mut n: u32 = 0;
+    for _ in 0..3 {
+        for line in lines {
+            assert!(from(&mut limits, &mut seen, at(n), line) == Verdict::Answer);
+            n = n.saturating_add(1);
+        }
+    }
+    for line in lines {
+        assert!(from(&mut limits, &mut seen, 6040, line) == Verdict::TooMany);
+    }
+}
+
+#[test]
+fn a_private_entry_before_the_last_counts_by_the_last() {
+    let mut limits = Limits::new();
+    let mut seen: Vec<String> = Vec::new();
+    for n in 0..NARROW_MINUTE {
+        let line = if n % 2 == 0 { "10.1.2.3, 198.51.100.77" } else { "192.168.1.1, 198.51.100.77" };
+        assert!(from(&mut limits, &mut seen, at(n), line) == Verdict::Answer);
+    }
+    assert!(from(&mut limits, &mut seen, 6040, "127.0.0.1, 198.51.100.77") == Verdict::TooMany);
+    assert!(from(&mut limits, &mut seen, 6040, "198.51.100.77") == Verdict::TooMany);
+}
+
+#[test]
+fn the_same_text_counts_apart_under_the_two_marks() {
+    let mut limits = Limits::new();
+    let mut seen: Vec<String> = Vec::new();
+    for n in 0..NARROW_MINUTE {
+        assert!(from(&mut limits, &mut seen, at(n), "198.51.100.77, 198.51.100.1") == Verdict::Answer);
+    }
+    assert!(from(&mut limits, &mut seen, 6040, "198.51.100.77, 198.51.100.1") == Verdict::TooMany);
+    assert!(from(&mut limits, &mut seen, 6040, "198.51.100.77") == Verdict::Answer);
 }
 
 #[test]
@@ -309,19 +384,6 @@ fn a_refused_caller_leaves_the_others_behind_the_edge_all_of_theirs_and_the_301s
     let (wide_after, narrow_after) = limits.remembered();
     assert!(wide_after == 1);
     assert!(narrow_after == 271);
-}
-
-#[test]
-fn an_invented_entry_counts_under_its_inventor_only() {
-    let mut limits = Limits::new();
-    let mut seen: Vec<String> = Vec::new();
-    // Two callers straight at the server write the same entry, which is a site caller's address.
-    for n in 0..NARROW_MINUTE {
-        assert!(from(&mut limits, &mut seen, at(n), "203.0.113.5, 198.51.100.77") == Verdict::Answer);
-    }
-    assert!(from(&mut limits, &mut seen, 6010, "203.0.113.5, 198.51.100.77") == Verdict::TooMany);
-    assert!(from(&mut limits, &mut seen, 6010, "203.0.113.5, 198.51.100.88") == Verdict::Answer);
-    assert!(from(&mut limits, &mut seen, 6010, "203.0.113.5, 198.51.100.1") == Verdict::Answer);
 }
 
 #[test]
