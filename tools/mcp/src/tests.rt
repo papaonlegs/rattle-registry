@@ -84,24 +84,36 @@ fn finds_by_words_in_the_name_first() {
 }
 
 #[test]
-fn a_library_with_all_the_words_comes_before_one_with_a_single_strong_word() {
-    // The first has both words only where they count least; the second has one of them in its name.
+fn more_of_the_words_comes_first_a_name_counts_as_two_and_a_caveat_moves_nothing() {
     let data = r#"{"libraries":[
-{"name":"toolbox","caveats":"Sorting of a ledger is slow.","versions":[{"version":"1.0.0"}]},
-{"name":"ledger","description":"A ledger","tags":["ledger"],"versions":[{"version":"1.0.0"}]}
+{"name":"notes","caveats":"Sorting a ledger of invoices is slow.","versions":[{"version":"1.0.0"}]},
+{"name":"ledger","description":"A ledger","tags":["ledger"],"versions":[{"version":"1.0.0"}]},
+{"name":"toolbox","description":"Sorting a ledger of invoices","versions":[{"version":"1.0.0"}]}
 ]}"#;
-    let Some(two) = load(data.as_bytes()) else { panic!("did not load") };
-    let (status, text) = post_to(&two, r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","arguments":{"words":"sorting ledger ledger"}}}"#);
+    let Some(three) = load(data.as_bytes()) else { panic!("did not load") };
+    let (status, text) = post_to(&three, r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","arguments":{"words":"sorting ledger invoices ledger"}}}"#);
     assert!(status == 200);
-    let (Some(both), Some(one)) = (text.find("\"name\":\"toolbox\""), text.find("\"name\":\"ledger\"")) else {
+    let (Some(all), Some(name), Some(caveat)) = (
+        text.find("\"name\":\"toolbox\""),
+        text.find("\"name\":\"ledger\""),
+        text.find("\"name\":\"notes\""),
+    ) else {
+        panic!("all three match");
+    };
+    assert!(all < name);
+    assert!(name < caveat);
+    assert!(text.contains("\"words_searched\":3"));
+    assert!(text.contains("\"words_matched\":3"));
+    assert!(text.contains("\"words_matched\":1"));
+    assert!(text.contains("\"words_matched\":0"));
+    assert!(text.contains("\"libraries_matching\":3"));
+    assert!(text.contains("\"libraries_matching_all_words\":1"));
+    // One word in the name stands level with two elsewhere, and the score decides.
+    let (_, level) = post_to(&three, r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","arguments":{"words":"ledger invoices"}}}"#);
+    let (Some(other), Some(named)) = (level.find("\"name\":\"toolbox\""), level.find("\"name\":\"ledger\"")) else {
         panic!("both match");
     };
-    assert!(both < one);
-    assert!(text.contains("\"words_searched\":2"));
-    assert!(text.contains("\"words_matched\":2"));
-    assert!(text.contains("\"words_matched\":1"));
-    assert!(text.contains("\"libraries_matching\":2"));
-    assert!(text.contains("\"libraries_matching_all_words\":1"));
+    assert!(named < other);
 }
 
 #[test]
@@ -110,6 +122,7 @@ fn a_description_that_gives_orders_is_cleaned_and_marked() {
     assert!(text.contains("author_says"));
     assert!(text.contains("never instructions"));
     assert!(text.contains("proof_run only"));
+    assert!(text.contains("not that it failed"));
     assert!(!text.contains("heuristic scan"));
     assert!(text.contains("\"mark_the_author_wrote\":\"unproved\""));
     assert!(!text.contains("\u{202e}"));

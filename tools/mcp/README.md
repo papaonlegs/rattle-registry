@@ -7,7 +7,7 @@ address is `rattle.onle.gs/mcp`.
 
 | Tool | Answers |
 |---|---|
-| `search(words)` | up to 10 libraries, by name, tags, description and what is said of tests and limits: those with more of the words first, each with how many it has |
+| `search(words)` | up to 10 libraries, by name, tags, description and what is said of tests and limits: those with more of the words first (a word in the name counts as two), each with how many stand in its name, tags or description |
 | `library(name, version?)` | versions and why one was yanked, what the registry's proof run found for each, licence, source, own / submitted / mirrored, the mark the author wrote, permissions, dependencies, which libraries use it |
 | `add(name, version?)` | the `bazel_dep` and `.bazelrc` lines, dependencies and permissions |
 
