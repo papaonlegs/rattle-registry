@@ -167,12 +167,14 @@ common --registry=https://bcr.bazel.build</code></pre>
     single added space.
   </p>
 
-  <h2>There is no server</h2>
+  <h2>The registry needs no server</h2>
   <p>
     A Bazel registry is a directory of static JSON served over HTTP. This one is
-    exactly that, which is why there is nothing to deploy, nothing to keep up and
-    no attack surface &mdash; and why it works from any fork or mirror. The tooling
-    that checks and publishes entries is itself written in Rattle.
+    exactly that, which is why it works from any fork or mirror, and a build
+    depends on nothing else. The one program that answers requests is the MCP
+    server above. It only answers questions about what is listed, and no build
+    needs it. The tooling that checks and publishes entries is itself written in
+    Rattle.
   </p>
 
   <footer>
