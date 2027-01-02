@@ -53,6 +53,16 @@ common --registry=https://bcr.bazel.build</code></pre>
     <p class="note">Then depend on a module normally, and run <code>bazel build</code>. No submodules, no vendoring, no pinned commits.</p>
   </div>
 
+  <div class="box">
+    <h3>Ask from your coding agent</h3>
+    <p class="note">An MCP server at <code>https://rattle.onle.gs/mcp</code> says what is listed, what our own proof runs found and which lines add a library. It only reads, and needs no key. In Claude Code:</p>
+<pre><code>claude mcp add --transport http --scope user \
+  rattle https://rattle.onle.gs/mcp</code></pre>
+    <p class="note">In Codex:</p>
+<pre><code>codex mcp add rattle --url https://rattle.onle.gs/mcp</code></pre>
+    <p class="note">Other clients: add the address as a remote (streamable HTTP) server. <a href="https://github.com/papaonlegs/rattle-registry/blob/main/tools/mcp/README.md">What it answers</a>.</p>
+  </div>
+
   <h2 id="modules">Modules</h2>
   <!-- Filtering is progressive enhancement: this block stays hidden until
        app.js has wired it, so without JavaScript the full list below is all

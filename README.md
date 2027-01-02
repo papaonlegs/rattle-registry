@@ -16,11 +16,33 @@ so depending on a Rattle library today means a `git_override` with a pinned comm
 in every consumer. This registry makes `bazel_dep(name = "…", version = "…")`
 resolve instead.
 
-**There is no server.** A Bazel registry is just a directory of JSON and
+**The registry needs no server.** A Bazel registry is just a directory of JSON and
 `MODULE.bazel` files served over HTTP, so this one is static files on Firebase
-Hosting, generated from this repository. Nothing runs server-side, and the same
-files work from any fork or mirror (the repository's raw files on GitHub are a
-complete copy).
+Hosting, generated from this repository. Nothing runs server-side for it, and the
+same files work from any fork or mirror (the repository's raw files on GitHub are
+a complete copy). The one program that answers requests is the [MCP server](#ask-from-your-coding-agent),
+which only answers questions about what is listed.
+
+## Ask from your coding agent
+
+The registry has an MCP server at `https://rattle.onle.gs/mcp`. A coding agent can search the libraries, see what the
+registry's own proof runs found for each version, and get the lines that add one. It only reads, and needs no key or
+login. It never says a library is safe, and it marks the authors' own text as unchecked.
+
+Claude Code:
+
+```
+claude mcp add --transport http --scope user rattle https://rattle.onle.gs/mcp
+```
+
+Codex:
+
+```
+codex mcp add rattle --url https://rattle.onle.gs/mcp
+```
+
+Other clients: add the address as a remote (streamable HTTP) MCP server. A caller gets about 30 requests a minute.
+[What each tool answers](tools/mcp/README.md).
 
 ## Use it
 
