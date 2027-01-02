@@ -1,0 +1,4 @@
+module(name = "rattle_tensor", version = "0.7.0")
+
+bazel_dep(name = "rattle")
+bazel_dep(name = "rattle_linear_algebra", version = "0.3.0")
