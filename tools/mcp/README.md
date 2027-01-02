@@ -1,7 +1,7 @@
 # The registry's MCP server
 
-A server that lets a coding agent ask what this registry lists. It only reads. It is not hosted yet; the planned
-address is `rattle.onle.gs/mcp`.
+A server that lets a coding agent ask what this registry lists. It only reads. It runs at `https://rattle.onle.gs/mcp`;
+[the registry's README](../../README.md#ask-from-your-coding-agent) says how to add it to a coding agent.
 
 ## Tools
 
