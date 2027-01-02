@@ -339,6 +339,12 @@
       "net",
       "env",
       "io"
+    ],
+    "0.7.0": [
+      "fs",
+      "net",
+      "env",
+      "io"
     ]
   },
   "pbwire_rattle": {
