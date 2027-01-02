@@ -8032,6 +8032,228 @@
       "version": "0.2.0",
       "finding": "cap-io",
       "reason": "Pool::available in src/lib.rt calls std::thread::available_parallelism to size the pool and falls back to one worker."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "build-dep-external:parallel_adapter",
+      "reason": "Only examples/tiles/MODULE.bazel names parallel_adapter, by a local path to an example of rattle_parallel. The root MODULE.bazel depends on rattle only, and the module graph of a project that uses 0.3.0 has no parallel_adapter."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "build-local-path:examples/circuit/MODULE.bazel",
+      "reason": "examples/circuit is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "build-local-path:examples/tiles/MODULE.bazel",
+      "reason": "examples/tiles is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:examples/circuit/meter/BUILD.bazel",
+      "reason": "examples/circuit/meter/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "hatch-proved-false:examples/tiles/check/BUILD.bazel",
+      "reason": "examples/tiles/check/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "new-hatch-proved-false",
+      "reason": "0.2.1 had no proved = False target. 0.3.0 has two, both programs of nested example projects; the library's own targets built with proofs."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "text-mixed-script:API.md",
+      "reason": "Mathematics in API.md, such as Aᵀx, AᵀX, Uᵀy and 2πi: a Latin or digit next to a transpose mark or a Greek letter."
+    },
+    {
+      "module": "rattle_linear_algebra",
+      "version": "0.3.0",
+      "finding": "text-mixed-script:src/lib.rt",
+      "reason": "Only comment lines of src/lib.rt, with mathematics such as Lᴴ, Aᵀ and PᵀQ."
+    },
+    {
+      "module": "rattle_machine_learning",
+      "version": "0.7.0",
+      "finding": "blob:tests/single_inputs.rt",
+      "reason": "tests/single_inputs.rt lines 42 to 44 are strings of 400 zeros and ones: the classes a test expects for 400 rows at three tree depths."
+    },
+    {
+      "module": "rattle_machine_learning",
+      "version": "0.7.0",
+      "finding": "minified:tests/density.rt",
+      "reason": "tests/density.rt holds its test inputs and expected labels as strings of numbers, up to 1,451 bytes a line; the long lines hold no code."
+    },
+    {
+      "module": "rattle_machine_learning",
+      "version": "0.7.0",
+      "finding": "minified:tests/kmeans_batches.rt",
+      "reason": "tests/kmeans_batches.rt line 6 is one constant array of 180 numbers, the test's input."
+    },
+    {
+      "module": "rattle_machine_learning",
+      "version": "0.7.0",
+      "finding": "minified:tests/online_linear.rt",
+      "reason": "tests/online_linear.rt line 6 is one constant array of 180 numbers, the test's input."
+    },
+    {
+      "module": "rattle_machine_learning",
+      "version": "0.7.0",
+      "finding": "minified:tests/polynomial.rt",
+      "reason": "tests/polynomial.rt holds the numbers a test expects as strings, up to 4,943 bytes a line; the long lines hold no code."
+    },
+    {
+      "module": "rattle_tensor",
+      "version": "0.7.0",
+      "finding": "blob:exports/tests/main.rt",
+      "reason": "exports/tests/main.rt line 141 is a constant of 760 hexadecimal digits: the bytes a test expects a saved network to have."
+    },
+    {
+      "module": "rattle_tensor",
+      "version": "0.7.0",
+      "finding": "build-local-path:examples/consumer/MODULE.bazel",
+      "reason": "examples/consumer is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_tensor",
+      "version": "0.7.0",
+      "finding": "build-local-path:tiles/MODULE.bazel",
+      "reason": "tiles is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_tensor",
+      "version": "0.7.0",
+      "finding": "minified:exports/proofs/Making.antt",
+      "reason": "exports/proofs/Making.antt line 261 is one proof term of 1,020 bytes, the same case written once for each of a row of variants."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "build-local-path:tests/consumer/MODULE.bazel",
+      "reason": "tests/consumer is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "claim-root-mark:tests/consumer/src/lib.rt",
+      "reason": "tests/consumer/src/lib.rt is the crate of a small test project that depends on the library; it isn't part of the library and has no #![total] mark. The library's crates keep theirs."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "minified:compression_zstd/proofs/Fse.antt",
+      "reason": "compression_zstd/proofs/Fse.antt line 6 is one `use` list of proof goal names, 1,008 bytes, the same line as in 0.1.0."
+    },
+    {
+      "module": "rattle_compression",
+      "version": "0.3.0",
+      "finding": "minified:tests/parquet_nested.rt",
+      "reason": "tests/parquet_nested.rt lines 257, 279 and 294 (up to 1,413 bytes) are raw strings of the values a test expects: nested lists of integers, city names and null."
+    },
+    {
+      "module": "rattle_query",
+      "version": "0.4.0",
+      "finding": "minified:tests/statistics.rt",
+      "reason": "tests/statistics.rt lines 34, 35 and 37 build the columns of a test table from lists of numbers, up to 1,103 bytes a line."
+    },
+    {
+      "module": "rattle_timezones",
+      "version": "0.2.0",
+      "finding": "minified:proofs/Switches.antt",
+      "reason": "proofs/Switches.antt lines 185 and 247 (3,621 and 3,393 bytes) are each one proof term that lists the switches of the years around one date."
+    },
+    {
+      "module": "rattle_timezones",
+      "version": "0.2.0",
+      "finding": "minified:src/data.rt",
+      "reason": "src/data.rt has 215 lines over 1,000 bytes, each one byte string that holds the TZif data of a time zone. The byte strings are the same as in 0.1.1, which was compared with IANA release 2026f (rearguard form, zic -b fat): all 597 zones agreed."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "build-local-path:examples/adapter/MODULE.bazel",
+      "reason": "examples/adapter is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "build-local-path:examples/dispatch/MODULE.bazel",
+      "reason": "examples/dispatch is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/adapter/compare/BUILD.bazel",
+      "reason": "examples/adapter/compare/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/adapter/dispatch_test/BUILD.bazel",
+      "reason": "examples/adapter/dispatch_test/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/dispatch/load/BUILD.bazel",
+      "reason": "examples/dispatch/load/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/dispatch/queue/BUILD.bazel",
+      "reason": "examples/dispatch/queue/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "new-hatch-proved-false",
+      "reason": "0.3.1 had no proved = False target. 0.4.0 has four, all programs of nested example projects; the library's own targets built with proofs."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:API.md",
+      "reason": "API.md line 801 is a code example with the escape \\n right before the Greek letter β."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:tests/lines.rt",
+      "reason": "tests/lines.rt lines 8 and 29 are test strings with the escape \\n right before a Greek letter, to split lines that are not ASCII."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "build-local-path:tests/consumer/MODULE.bazel",
+      "reason": "tests/consumer is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "claim-root-mark:tests/consumer/src/lib.rt",
+      "reason": "tests/consumer/src/lib.rt is the crate of a small test project that depends on the library; it isn't part of the library and has no #![total] mark. The library's crates keep theirs."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:API.md",
+      "reason": "API.md line 353 writes residuals as ‖Aᵀu − σv‖₂: mathematics with Greek and Latin letters side by side."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:examples/projected/README.md",
+      "reason": "examples/projected/README.md line 26 writes residuals as ‖Aᵀu − σv‖₂: mathematics with Greek and Latin letters side by side."
     }
   ]
 }
