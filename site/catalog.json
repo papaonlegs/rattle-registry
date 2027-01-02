@@ -1166,6 +1166,21 @@
       },
       "caveats": "0.0.0-20261220 is a version this registry assigned from the pinned commit's committer date (2026-12-20, UTC), not an upstream release: upstream declares no version, and the mirror's MODULE.bazel differs from upstream's only by that version and a comment saying so (MIRROR.patch). The library target is @rattle_msgpack//:msgpack. The crate declares no crate-level mark: each function is #[total] with its own contract. Plain Rattle with no IO, and the build uses no axioms. x86-64 Linux only (#![targets(\"x86_64-linux\")]). Checked by its author against Rattle 3237c14. No floats, extension types or timestamps, no UTF-8 check on Str, and the specification is not machine-checked against MessagePack's own."
     },
+    "rattle_mqtt": {
+      "description": "MQTT 3.1.1 client over plain TCP: publish and subscribe with QoS 0 and 1, retained messages, keepalive, and queues and packets of limited size.",
+      "tags": [
+        "network",
+        "protocol"
+      ],
+      "licence": "Apache-2.0",
+      "repo": "dmattp/rattle-mqtt",
+      "tests": "the author's codec suite of 88 cases with a fake peer (tests/codec, a program and not a Bazel test target), and ./test.sh, 10 cases against a Mosquitto broker that it starts itself",
+      "deps": [
+        "std"
+      ],
+      "author_approval": "https://github.com/dmattp/rattle-mqtt/issues/1#issuecomment-8099182666",
+      "caveats": "Depend on @rattle_mqtt//library/mqtt:mqtt; the crate is called mqtt. Written in the Rust dialect (#![dialect(Rust)]) with no contracts, so Rattle proves it free of undefined behaviour and nothing more: how it speaks MQTT is tested, not proved. By the author's account a local Qwen4 model wrote the library and its tests. Plain TCP only: no TLS, and no user name or password, so everything travels unencrypted. No QoS 2, will messages, persistent sessions or MQTT 5; these are refused with an error. The library does network IO through std::net, to the host and port that the caller names, and no other IO. One thread and blocking calls. It doesn't reconnect by itself: after a lost connection, connect and subscribe again. The deadline of connect starts to count after the TCP connection is open, so an address that doesn't answer can block for longer. A packet from the broker can be 1 MiB at most, and 256 messages can wait; one more is dropped and reported as InboundOverflow, and not acknowledged. QoS 1 can deliver a message twice. x86-64 Linux only. The archive also has two example programs and a debug helper, which are built without proofs."
+    },
     "rattle_vpvr": {
       "description": "Volume profile (VPVR) of OHLCV bars in 8-decimal fixed point: equal-width price bins, the point of control, and the value area (VAL to VAH) holding a share of volume given in basis points. Rust dialect, except src/bins.rt, whose #[total] functions carry a contract the build proves.",
       "tags": [

@@ -252,6 +252,48 @@
       "reason": "//io:mcp_io is the stdio transport: std::io::read and write_all on stdin/stdout in #[unconfined] functions. No network, file or process access. Disclosed in caveats. Library source identical to 0.2.0; 0.2.1 only rewrites the test harness in plain Rattle."
     },
     {
+      "module": "rattle_mqtt",
+      "version": "0.1.1",
+      "finding": "cap-dialect",
+      "reason": "The library, library/mqtt/src/lib.rt, is written in #![dialect(Rust)], and so are the examples and the test programs. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_mqtt",
+      "version": "0.1.1",
+      "finding": "cap-net",
+      "reason": "It is an MQTT client: library/mqtt/src/lib.rt opens one std::net TcpStream to the host and port that the caller gives to connect. It never listens; only the codec tests do, on 127.0.0.1. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_mqtt",
+      "version": "0.1.1",
+      "finding": "cap-io",
+      "reason": "library/mqtt/src/lib.rt imports the traits Read and Write and ErrorKind from std::io, for its TCP stream. It doesn't use standard input or output. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_mqtt",
+      "version": "0.1.1",
+      "finding": "hatch-proved-false:examples/publisher/BUILD.bazel",
+      "reason": "Only the example program publisher is built with proved = False. The library, library/mqtt, is built with its checks on. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_mqtt",
+      "version": "0.1.1",
+      "finding": "hatch-proved-false:examples/subscriber/BUILD.bazel",
+      "reason": "Only the example program subscriber is built with proved = False. The library, library/mqtt, is built with its checks on. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_mqtt",
+      "version": "0.1.1",
+      "finding": "hatch-proved-false:tests/dbgconn/BUILD.bazel",
+      "reason": "Only dbgconn, a small helper that debugs a connection, is built with proved = False. The library, library/mqtt, is built with its checks on. Disclosed in catalog caveats."
+    },
+    {
+      "module": "rattle_mqtt",
+      "version": "0.1.1",
+      "finding": "binary-set:480f02d50f023dbb8d93d5d05c170633083c068d57919984cea32ce1867c9709:tests/integration/fixtures",
+      "reason": "Four message payloads that test.sh sends through a broker and compares, looked at on 2026-12-27: three of 3 or 4 bytes with NUL or 0xff in them, and 64 KiB of random-looking bytes that start with no program's or archive's mark. No build target uses them."
+    },
+    {
       "module": "rattle_store",
       "version": "0.1.0",
       "finding": "cap-fs",
