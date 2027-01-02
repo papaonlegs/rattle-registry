@@ -83,6 +83,7 @@ h1 {
   font-weight: 600;
   margin: 0;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere; /* a long module name must not widen a phone's page */
 }
 
 h1 a { text-decoration: none; }
@@ -211,7 +212,10 @@ ul.rows li:last-child { border-bottom: 1px solid var(--rule); }
   border: 1px solid var(--rule);
   border-radius: 1rem;
   padding: 0.12rem 0.5rem;
-  white-space: nowrap;
+  /* A licence can be a whole sentence: wrap it instead of widening the page. */
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .pill.proved { color: var(--ok); border-color: var(--ok); }
 .pill.mirror { color: var(--warn); border-color: var(--warn); }
