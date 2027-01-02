@@ -8008,6 +8008,84 @@
       "version": "0.2.0",
       "finding": "minified:src/data.rt",
       "reason": "src/data.rt has 215 lines over 1,000 bytes, each one byte string that holds the TZif data of a time zone. The byte strings are the same as in 0.1.1, which was compared with IANA release 2026f (rearguard form, zic -b fat): all 597 zones agreed."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "build-local-path:examples/adapter/MODULE.bazel",
+      "reason": "examples/adapter is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "build-local-path:examples/dispatch/MODULE.bazel",
+      "reason": "examples/dispatch is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/adapter/compare/BUILD.bazel",
+      "reason": "examples/adapter/compare/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/adapter/dispatch_test/BUILD.bazel",
+      "reason": "examples/adapter/dispatch_test/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/dispatch/load/BUILD.bazel",
+      "reason": "examples/dispatch/load/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "hatch-proved-false:examples/dispatch/queue/BUILD.bazel",
+      "reason": "examples/dispatch/queue/BUILD.bazel builds a program of a nested example project without proofs (proved = False). The library's own targets don't depend on it: they built with proofs in a project that uses this version."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "new-hatch-proved-false",
+      "reason": "0.3.1 had no proved = False target. 0.4.0 has four, all programs of nested example projects; the library's own targets built with proofs."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:API.md",
+      "reason": "API.md line 801 is a code example with the escape \\n right before the Greek letter β."
+    },
+    {
+      "module": "rattle_parallel",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:tests/lines.rt",
+      "reason": "tests/lines.rt lines 8 and 29 are test strings with the escape \\n right before a Greek letter, to split lines that are not ASCII."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "build-local-path:tests/consumer/MODULE.bazel",
+      "reason": "tests/consumer is a separate project inside the archive with its own MODULE.bazel, which names its neighbours by a local path. Only somebody building in that folder reads it; the library's root MODULE.bazel has no override."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "claim-root-mark:tests/consumer/src/lib.rt",
+      "reason": "tests/consumer/src/lib.rt is the crate of a small test project that depends on the library; it isn't part of the library and has no #![total] mark. The library's crates keep theirs."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:API.md",
+      "reason": "API.md line 353 writes residuals as ‖Aᵀu − σv‖₂: mathematics with Greek and Latin letters side by side."
+    },
+    {
+      "module": "rattle_sparse_matrices",
+      "version": "0.4.0",
+      "finding": "text-mixed-script:examples/projected/README.md",
+      "reason": "examples/projected/README.md line 26 writes residuals as ‖Aᵀu − σv‖₂: mathematics with Greek and Latin letters side by side."
     }
   ]
 }
